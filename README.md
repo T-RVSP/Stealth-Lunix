@@ -157,8 +157,7 @@ Stealth Lunix ne fonctionne pas avec tous les jeux.
 
 | Auteur | Rôle |
 |--------|------|
-| **[ShyninG](https://github.com/T-RVSP)** | Stealth Lunix (Linux) — adaptation et développement principal |
-| **[ShyninG](https://github.com/T-RVSP)** | Stealth Luma (Windows) — application d'origine |
+| **[ShyninG](https://github.com/T-RVSP)** | Stealth Lunix(Linux) / Stealth Luma (Windows) — adaptation et développement principal |
 | **[swwayps](https://github.com/swwayps)** | slsteam-moon-x64 (moteur 64 bits) |
 | **[AceSLS](https://github.com/AceSLS)** | SLSsteam (moteur d'origine) |
 | **InsaneFamilyPatch** | Méthode Famille Steam (cs.rin.ru, sujet `t=163270`) |
