@@ -5,6 +5,7 @@ env/
 *.log
 dist/
 build/
+dist-packages/
 *.spec
 # Moteur : sortie de compilation locale (les binaires de bin/ sont fournis)
 engine/slssteam-x64/obj/

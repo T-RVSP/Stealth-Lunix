@@ -33,6 +33,14 @@ CURRENT_VERSION = "1.0.0"
 LUA_FILENAME = "steamlunix.lua"
 ENGINE_REPO = "https://github.com/IPedrax/SteamFlipper"
 STORE_API = "https://store.steampowered.com/api/appdetails"
+# Inside the Flatpak sandbox Steam must run on the host, not in the sandbox.
+IN_FLATPAK = os.path.exists("/.flatpak-info")
+
+
+def _host_argv(argv: list[str]) -> list[str]:
+    if IN_FLATPAK and shutil.which("flatpak-spawn"):
+        return ["flatpak-spawn", "--host"] + argv
+    return argv
 APPLIST_MAX_ENTRIES = 168
 
 # Non-game Steam apps (runtimes, compatibility tools, redistributables).
@@ -359,7 +367,33 @@ def get_steam_binary(steam_path: str) -> str:
     return ""
 
 
+def _signal_pid(pid: int, sig: signal.Signals) -> None:
+    if IN_FLATPAK and shutil.which("flatpak-spawn"):
+        try:
+            subprocess.run(
+                ["flatpak-spawn", "--host", "kill", "-" + sig.name.replace("SIG", ""), str(pid)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4, check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return
+    try:
+        os.kill(pid, sig)
+    except OSError:
+        pass
+
+
 def steam_pids(steam_path: str = "") -> list[int]:
+    if IN_FLATPAK and shutil.which("flatpak-spawn"):
+        # The Flatpak sandbox has its own PID namespace: ask the host.
+        try:
+            out = subprocess.run(
+                ["flatpak-spawn", "--host", "pgrep", "-x", "steam|steamwebhelper|steamservice"],
+                capture_output=True, text=True, timeout=4, check=False,
+            ).stdout
+            return sorted({int(x) for x in out.split() if x.isdigit() and int(x) != os.getpid()})
+        except (OSError, subprocess.SubprocessError):
+            return []
     pids: list[int] = []
     proc = "/proc"
     if not os.path.isdir(proc):
@@ -391,7 +425,7 @@ def stop_steam(steam_path: str = "", timeout: float = 25.0, force: bool = False)
     binary = get_steam_binary(steam_path)
     if binary:
         try:
-            subprocess.run([binary, "-shutdown"], stdout=subprocess.DEVNULL,
+            subprocess.run(_host_argv([binary, "-shutdown"]), stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL, timeout=8, check=False)
         except (OSError, subprocess.SubprocessError):
             pass
@@ -402,10 +436,7 @@ def stop_steam(steam_path: str = "", timeout: float = 25.0, force: bool = False)
         time.sleep(0.5)
     # Bounded escalation: SIGTERM first, SIGKILL only with force=True.
     for pid in steam_pids(steam_path):
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except OSError:
-            pass
+        _signal_pid(pid, signal.SIGTERM)
     deadline = time.monotonic() + 8.0
     while time.monotonic() < deadline:
         if not is_steam_running(steam_path):
@@ -413,10 +444,7 @@ def stop_steam(steam_path: str = "", timeout: float = 25.0, force: bool = False)
         time.sleep(0.5)
     if force:
         for pid in steam_pids(steam_path):
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except OSError:
-                pass
+            _signal_pid(pid, signal.SIGKILL)
         time.sleep(0.5)
     return not is_steam_running(steam_path)
 
@@ -482,8 +510,8 @@ def launch_steam(steam_path: str) -> subprocess.Popen:
     except OSError:
         pass
     process = subprocess.Popen(
-        [ENGINE_WRAPPER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True, env=env,
+        _host_argv([ENGINE_WRAPPER]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True, env=env if not IN_FLATPAK else None,
     )
     log("Steam lance via %s (pid %s)" % (ENGINE_WRAPPER, process.pid))
     return process
@@ -693,7 +721,9 @@ def _emit(on_output: Optional[Callable[[str], None]], line: str) -> None:
 def install_engine(steam_path: str, no_build: bool = False, container: bool = False,
                    on_output: Optional[Callable[[str], None]] = None) -> int:
     binary = os.path.join(ENGINE_DIR, "bin", "SLSsteam.so")
-    if not no_build or not os.path.isfile(binary):
+    # Packaged builds (PyInstaller AppImage / Flatpak) ship the prebuilt module
+    # and no Makefile, so they never try to compile.
+    if not no_build and not getattr(sys, "frozen", False):
         makefile = os.path.join(ENGINE_DIR, "Makefile")
         if not os.path.isfile(makefile):
             raise RuntimeError("Moteur introuvable: %s" % ENGINE_DIR)
@@ -950,8 +980,8 @@ def launch_steam_normal(steam_path: str) -> subprocess.Popen:
     env.pop("LD_AUDIT", None)
     env.pop("LD_PRELOAD", None)
     process = subprocess.Popen(
-        [binary], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True, env=env,
+        _host_argv([binary]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True, env=env if not IN_FLATPAK else None,
     )
     log("Steam relance normalement via %s (pid %s)" % (binary, process.pid))
     return process

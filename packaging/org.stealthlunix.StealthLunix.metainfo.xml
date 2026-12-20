@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.stealthlunix.StealthLunix</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Stealth Lunix</name>
+  <summary>Steam Family Sharing and DLC unlocker for Linux</summary>
+  <summary xml:lang="fr">Partage familial Steam et déblocage DLC pour Linux</summary>
+  <description>
+    <p>
+      Stealth Lunix is the Linux port of Stealth Luma. It manages Steam profiles
+      (Steam accounts, installed games and DLC), writes the Lua manifest of the
+      active profile, and launches Steam with the bundled 64-bit slsteam-moon-x64
+      engine injected in steamrt64 through LD_AUDIT.
+    </p>
+    <p xml:lang="fr">
+      Stealth Lunix est la version Linux de Stealth Luma. Il gère des profils
+      Steam (comptes Steam, jeux installés et DLC), écrit le manifeste Lua du
+      profil actif et lance Steam avec le moteur 64 bits slsteam-moon-x64
+      injecté dans steamrt64 par LD_AUDIT.
+    </p>
+  </description>
+  <launchable type="desktop-id">stealth-lunix.desktop</launchable>
+  <url type="homepage">https://github.com/T-RVSP/Stealth-Lunix</url>
+  <url type="bugtracker">https://github.com/T-RVSP/Stealth-Lunix/issues</url>
+  <developer id="org.stealthlunix">
+    <name>ShyninG</name>
+  </developer>
+  <releases>
+    <release version="1.0.0" date="2026-12-20">
+      <description>
+        <p>First Linux release: Qt interface, 64-bit engine and InsaneFamilyPatch family sharing method.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main window (French)</caption>
+      <image type="source">https://github.com/T-RVSP/Stealth-Lunix/raw/main/docs/screenshots/main-fr.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Manual editor</caption>
+      <image type="source">https://github.com/T-RVSP/Stealth-Lunix/raw/main/docs/screenshots/editor.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Settings</caption>
+      <image type="source">https://github.com/T-RVSP/Stealth-Lunix/raw/main/docs/screenshots/settings.png</image>
+    </screenshot>
+  </screenshots>
+</component>

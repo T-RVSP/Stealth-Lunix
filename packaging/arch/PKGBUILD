@@ -1,0 +1,41 @@
+# Maintainer: ShyninG <https://github.com/T-RVSP>
+pkgname=stealth-lunix
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Steam Family Sharing and DLC unlocker for Linux (Stealth Luma port)"
+arch=('x86_64')
+url="https://github.com/T-RVSP/Stealth-Lunix"
+license=('MIT')
+depends=('python' 'python-requests' 'python-pyqt6')
+optdepends=('steam')
+makedepends=()
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/T-RVSP/Stealth-Lunix/releases/download/${pkgver}/Stealth-Lunix-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+    _appdir="${pkgdir}/usr/lib/stealth-lunix"
+    install -d "${_appdir}" "${pkgdir}/usr/bin" \
+        "${pkgdir}/usr/share/applications" "${pkgdir}/usr/share/metainfo" \
+        "${pkgdir}/usr/share/doc/stealth-lunix"
+    cp -a "${srcdir}/Stealth-Lunix-${pkgver}/." "${_appdir}/"
+    rm -rf "${_appdir}/engine/slssteam-x64/obj" "${_appdir}/__pycache__" \
+        "${_appdir}/ui/__pycache__" "${_appdir}/docs"
+
+    cat > "${pkgdir}/usr/bin/stealth-lunix" <<'EOF'
+#!/bin/sh
+exec python3 /usr/lib/stealth-lunix/main.py "$@"
+EOF
+    chmod 755 "${pkgdir}/usr/bin/stealth-lunix"
+
+    install -Dm644 "${srcdir}/Stealth-Lunix-${pkgver}/packaging/stealth-lunix.desktop" \
+        "${pkgdir}/usr/share/applications/stealth-lunix.desktop"
+    install -Dm644 "${srcdir}/Stealth-Lunix-${pkgver}/packaging/org.stealthlunix.StealthLunix.metainfo.xml" \
+        "${pkgdir}/usr/share/metainfo/org.stealthlunix.StealthLunix.metainfo.xml"
+    for size in 16 24 32 48 64 128 256 512; do
+        install -Dm644 "${srcdir}/Stealth-Lunix-${pkgver}/packaging/icons/stealth-lunix-${size}.png" \
+            "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/stealth-lunix.png"
+    done
+    install -Dm644 "${srcdir}/Stealth-Lunix-${pkgver}/LICENSE" "${pkgdir}/usr/share/licenses/stealth-lunix/LICENSE"
+    install -Dm644 "${srcdir}/Stealth-Lunix-${pkgver}/README.md" "${pkgdir}/usr/share/doc/stealth-lunix/README.md"
+    install -Dm644 "${srcdir}/Stealth-Lunix-${pkgver}/INSANEFAMILY.md" "${pkgdir}/usr/share/doc/stealth-lunix/INSANEFAMILY.md"
+}

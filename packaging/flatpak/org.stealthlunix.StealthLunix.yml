@@ -1,0 +1,40 @@
+app-id: org.stealthlunix.StealthLunix
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: stealth-lunix
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: stealth-lunix
+    buildsystem: simple
+    build-commands:
+      - python3 -m venv --system-site-packages /app/stealth-lunix-venv || true
+      # The bundled PyInstaller build is shipped inside the AppImage/tarball;
+      # for source builds use the system Python with PyQt6 installed in the SDK.
+      - install -d /app/lib/stealth-lunix /app/bin
+      - cp -a main.py gui.py steamlunix_core.py icon.ico ui stealthlunix engine /app/lib/stealth-lunix/
+      - rm -rf /app/lib/stealth-lunix/engine/slssteam-x64/obj
+      - |
+        cat > /app/bin/stealth-lunix <<'EOF'
+        #!/bin/sh
+        exec python3 /app/lib/stealth-lunix/main.py "$@"
+        EOF
+      - chmod 755 /app/bin/stealth-lunix
+      - install -Dm644 packaging/stealth-lunix.desktop /app/share/applications/stealth-lunix.desktop
+      - install -Dm644 packaging/org.stealthlunix.StealthLunix.metainfo.xml /app/share/metainfo/org.stealthlunix.StealthLunix.metainfo.xml
+      - for s in 16 24 32 48 64 128 256 512; do install -Dm644 packaging/icons/stealth-lunix-${s}.png /app/share/icons/hicolor/${s}x${s}/apps/stealth-lunix.png; done
+      - install -Dm644 LICENSE /app/share/doc/stealth-lunix/LICENSE
+      - install -Dm644 README.md /app/share/doc/stealth-lunix/README.md
+      - install -Dm644 INSANEFAMILY.md /app/share/doc/stealth-lunix/INSANEFAMILY.md
+    sources:
+      - type: git
+        url: https://github.com/T-RVSP/Stealth-Lunix.git
+        tag: '1.0.0'

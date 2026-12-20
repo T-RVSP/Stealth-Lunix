@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Stealth Lunix
+Comment=Steam Family Sharing / DLC unlock (Linux)
+Comment[fr]=Partage familial Steam / déblocage DLC (Linux)
+Exec=stealth-lunix
+Icon=stealth-lunix
+Terminal=false
+Categories=Game;
+StartupNotify=true
+StartupWMClass=steamlunix

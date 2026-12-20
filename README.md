@@ -60,6 +60,19 @@ python3 main.py status
 - Python 3.10+ avec `requests` (et `PyQt6` ou `PyQt5` pour l'interface graphique).
 - Pour recompiler le moteur : `g++`, `make`, `libssl-dev`, `libcurl4-openssl-dev`. Un binaire déjà compilé est fourni dans `engine/slssteam-x64/bin/`.
 
+### Paquets Linux
+
+Chaque release fournit plusieurs formats (voir [PACKAGING.md](PACKAGING.md)) :
+
+| Paquet | Fichier | Installation |
+|--------|---------|--------------|
+| **.deb** (Debian / Ubuntu) | `Stealth-Lunix-1.0.0-amd64.deb` | `sudo apt install ./Stealth-Lunix-1.0.0-amd64.deb` |
+| **AppImage** | `Stealth-Lunix-1.0.0-x86_64.AppImage` | `chmod +x` puis lancer |
+| **Flatpak** | `Stealth-Lunix-1.0.0.flatpak` | `flatpak install --user ./Stealth-Lunix-1.0.0.flatpak` puis `flatpak run org.stealthlunix.StealthLunix` |
+| **Archive source** | `Stealth-Lunix-1.0.0.tar.gz` | `./install.sh` |
+
+Le `.deb` utilise `python3`, `python3-requests` et `python3-pyqt6` du système. L'AppImage et le Flatpak embarquent Python, PyQt6 et le moteur (aucune dépendance Python à installer). Un `PKGBUILD` Arch (`packaging/arch/`) et un spec RPM (`packaging/rpm/`) sont fournis dans le dépôt.
+
 ### Mise à jour
 
 Au démarrage, l'application peut vérifier GitHub et proposer de télécharger la dernière version. Remplacez le dossier par la nouvelle archive puis relancez `./install.sh` : profils et paramètres sont conservés dans `~/.config/stealthlunix/`.
