@@ -37,18 +37,4 @@
   <categories>
     <category>Game</category>
   </categories>
-  <screenshots>
-    <screenshot type="default">
-      <caption>Main window (French)</caption>
-      <image type="source">https://github.com/T-RVSP/Stealth-Lunix/raw/main/docs/screenshots/main-fr.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Manual editor</caption>
-      <image type="source">https://github.com/T-RVSP/Stealth-Lunix/raw/main/docs/screenshots/editor.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Settings</caption>
-      <image type="source">https://github.com/T-RVSP/Stealth-Lunix/raw/main/docs/screenshots/settings.png</image>
-    </screenshot>
-  </screenshots>
 </component>

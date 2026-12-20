@@ -8,22 +8,6 @@ Il prépare le fichier Lua du profil actif, gère vos profils (comptes Steam et 
 
 ---
 
-## Aperçu
-
-| Interface principale (FR) | Profil jeu (jeu + DLC) |
-|---|---|
-| ![Interface](docs/screenshots/main-fr.png) | ![Profil jeu](docs/screenshots/game-profile.png) |
-
-| Éditeur manuel | Mode Famille Steam |
-|---|---|
-| ![Éditeur](docs/screenshots/editor.png) | ![Famille](docs/screenshots/steam-family.png) |
-
-| Paramètres | Interface anglaise |
-|---|---|
-| ![Paramètres](docs/screenshots/settings.png) | ![English](docs/screenshots/english.png) |
-
----
-
 ## Nouveautés 1.0.0
 
 - Première version Linux de **Stealth Luma** : même interface (en-tête, éditeur de jeux/DLC à gauche, profil et liste des jeux actifs à droite, boutons FR/EN, paramètres, zone de notification, réduction au lancement), même thème sombre et même icône.
