@@ -1,0 +1,175 @@
+# Stealth Lunix
+
+Gestionnaire graphique pour **Stealth Lunix**, version Linux de **Stealth Luma** :
+déverrouilleur Steam en **mode furtif** (partage familial et DLC).  
+Il prépare le fichier Lua du profil actif, gère vos profils (comptes Steam et jeux) et lance Steam avec le moteur 64 bits injecté.
+
+**Développé par [ShyninG](https://github.com/T-RVSP)** — Version **1.0.0**
+
+---
+
+## Aperçu
+
+| Interface principale (FR) | Profil jeu (jeu + DLC) |
+|---|---|
+| ![Interface](docs/screenshots/main-fr.png) | ![Profil jeu](docs/screenshots/game-profile.png) |
+
+| Éditeur manuel | Mode Famille Steam |
+|---|---|
+| ![Éditeur](docs/screenshots/editor.png) | ![Famille](docs/screenshots/steam-family.png) |
+
+| Paramètres | Interface anglaise |
+|---|---|
+| ![Paramètres](docs/screenshots/settings.png) | ![English](docs/screenshots/english.png) |
+
+---
+
+## Nouveautés 1.0.0
+
+- Première version Linux de **Stealth Luma** : même interface (en-tête, éditeur de jeux/DLC à gauche, profil et liste des jeux actifs à droite, boutons FR/EN, paramètres, zone de notification, réduction au lancement), même thème sombre et même icône.
+- Moteur natif 64 bits **slsteam-moon-x64** (`engine/slssteam-x64/`) injecté par `LD_AUDIT` dans `steamrt64`, à la place des DLL Windows.
+- **Nouvelle méthode Famille Steam** (InsaneFamilyPatch 1.2.1) : les apps ajoutées sans licence native et les jeux partagés familialement empruntés sont retirés du `CMsgClientGamesPlayed` sortant, et seules leurs entrées sont retirées du message entrant `SharedLibraryStopPlaying` (9406). Plus de blocage global des messages entrants ni de réécriture `owner_id = 1` : la déconnexion Steam au bout de 5 minutes est corrigée.
+- Profils **Compte Steam** lus dans `config/loginusers.vdf` (non supprimables, jusqu'à 168 entrées fusionnées) et profils **jeux installés** créés automatiquement depuis `appmanifest_*.acf`, avec rechargement des DLC.
+- Mise à jour, restauration et nettoyage : vérification des releases au démarrage, retrait du Lua de session à la fermeture, arrêt et relance normale de Steam si nécessaire.
+- Interface et CLI bilingues **FR / EN**.
+
+---
+
+## Installation
+
+**[Télécharger Stealth Lunix 1.0.0](https://github.com/T-RVSP/Stealth-Lunix/releases/latest)**
+
+1. Téléchargez `Stealth-Lunix-1.0.0.tar.gz` depuis la page [Releases](https://github.com/T-RVSP/Stealth-Lunix/releases) et extrayez-le.
+2. Dans le dossier extrait, lancez `./install.sh` (dépendances Python + moteur 64 bits + lanceur `~/.local/bin/stealth-lunix`).
+3. Lancez **Stealth Lunix** depuis le menu applications ou avec `stealth-lunix`.
+
+Ou depuis un clone du dépôt :
+
+```bash
+git clone https://github.com/T-RVSP/Stealth-Lunix.git
+cd Stealth-Lunix
+./install.sh                 # dependances Python + installe le moteur
+# ou etape par etape :
+python3 main.py install-engine           # compile et installe (ou --no-build)
+python3 main.py status
+```
+
+### Prérequis
+
+- Linux x86_64 avec Steam natif en client **64 bits** (`~/.local/share/Steam/steamrt64/` présent). Flatpak non supporté.
+- Python 3.10+ avec `requests` (et `PyQt6` ou `PyQt5` pour l'interface graphique).
+- Pour recompiler le moteur : `g++`, `make`, `libssl-dev`, `libcurl4-openssl-dev`. Un binaire déjà compilé est fourni dans `engine/slssteam-x64/bin/`.
+
+### Mise à jour
+
+Au démarrage, l'application peut vérifier GitHub et proposer de télécharger la dernière version. Remplacez le dossier par la nouvelle archive puis relancez `./install.sh` : profils et paramètres sont conservés dans `~/.config/stealthlunix/`.
+
+### Désinstallation
+
+```bash
+./install.sh --uninstall
+```
+
+Retire le lanceur, l'entrée `.desktop`, le wrapper et le moteur (`~/.local/share/SLSsteam/`). Les profils et réglages restent dans `~/.config/stealthlunix/`.
+
+---
+
+## Fonctionnalités
+
+### Profils
+
+| Type | Description |
+|------|-------------|
+| **Compte Steam** | Profil lié à un compte de `loginusers.vdf` (mode Famille). Non supprimable. Regroupe les profils jeux liés. |
+| **Profil jeu** | Créé via **+ Profil** ou automatiquement pour chaque jeu installé ; charge les DLC. |
+
+- Limite de **168 entrées** par profil (AppList / Lua)
+- **Recharger les DLC** : importe la configuration (jeu + DLC) du profil correspondant au jeu sélectionné ; sur un profil Steam, réintègre les profils exclus
+- **Ajouter** / **Retirer** : gère les jeux et DLC du profil actif
+
+### Mode furtif (Lancer)
+
+Au clic sur **Lancer** :
+
+1. Fermeture de Steam si nécessaire
+2. Écriture du Lua du profil actif dans `<Steam>/config/stplug-in/` (`steamlunix.lua` + un fichier par AppID)
+3. Relance de Steam via le wrapper `~/.local/share/SLSsteam/steam-x64.sh` (`LD_AUDIT=.../SLSsteam.so STEAM_FORCE_CLIENT=steamrt64 steam.sh`)
+4. Réduction de l'application dans la zone de notification
+
+À la **fermeture** de Stealth Lunix, le Lua de session est retiré ; si Steam avait été lancé en mode furtif, il est arrêté puis relancé normalement, sans injection.
+
+### Moteur 64 bits
+
+Le client Steam Linux est passé en 64 bits (`steamrt64/steamclient.so`) le 11 novembre 2026 ; l'ancien moteur 32 bits ne se charge plus. Stealth Lunix embarque **slsteam-moon-x64** (`engine/slssteam-x64/`, AGPL-3.0, source fournie) :
+
+- lecture des manifestes Lua `<Steam>/config/stplug-in/*.lua` (`addappid(...)`) ;
+- déverrouillage des licences / apps via `CUser::CheckAppOwnership`, app data et paquets ;
+- partage familial : option `DisableFamilyShareLock: yes` (méthode InsaneFamilyPatch 1.2.1, voir [INSANEFAMILY.md](INSANEFAMILY.md)).
+
+Modifications locales par rapport à slsteam-moon-x64 : locators `CUser::CheckAppOwnership` et `CSteamEngine::PostCallback` mis à jour pour le client steamrt64 de décembre 2026 ; hooks `IClientAppManager::RunIPCFrame`, `IClientUserStats::RunIPCFrame` et ping `steamui.so` rendus optionnels (signatures changées).
+
+### Paramètres
+
+- Chemin Steam
+- **Version Steam** affichée + bouton **Restaurer** (nettoyage de l'injection et retour à une mise à jour officielle)
+- Vérification des mises à jour au démarrage
+- Interface **bilingue FR / EN**
+
+### Éditeur manuel
+
+Tableau central pour ajouter des jeux / DLC non détectés (ID Steam, nom, type Game/DLC), puis **Ajouter** au profil actif.
+
+### Ligne de commande
+
+```bash
+stealth-lunix                       # interface graphique
+stealth-lunix status                # Steam, moteur, Lua, profil actif
+stealth-lunix profiles              # liste les profils
+stealth-lunix profile ajouter --help
+stealth-lunix lua                   # ecrit le Lua du profil actif
+stealth-lunix launch                # arrete Steam, ecrit le Lua, relance via le wrapper
+stealth-lunix cleanup               # retire le Lua de session
+stealth-lunix restore               # arrete Steam, retire le moteur et le Lua
+```
+
+---
+
+## Données locales
+
+| Élément | Emplacement |
+|---------|-------------|
+| Configuration | `~/.config/stealthlunix/config.json` |
+| Profils | `~/.config/stealthlunix/profiles/` |
+| Journal de l'application | `~/.config/stealthlunix/steamlunix.log` |
+| Moteur et wrapper | `~/.local/share/SLSsteam/` (`SLSsteam.so`, `library-inject.so`, `steam-x64.sh`) |
+| Configuration du moteur | `~/.config/SLSsteam/config.yaml` |
+| Journal du moteur | `~/.SLSsteam.log` (chercher `Loaded successfully`) |
+| Lua de session | `<Steam>/config/stplug-in/steamlunix.lua` |
+
+---
+
+## Risques
+
+L’utilisation d’un déverrouilleur Steam comporte un **risque** pour votre compte ou vos jeux (bannissement possible).  
+Certains titres détectent les fichiers injectés ou vérifient la possession des jeux côté serveur.  
+Stealth Lunix ne fonctionne pas avec tous les jeux.
+
+---
+
+## Crédits
+
+| Auteur | Rôle |
+|--------|------|
+| **[ShyninG](https://github.com/T-RVSP)** | Stealth Lunix (Linux) — adaptation et développement principal |
+| **[ShyninG](https://github.com/T-RVSP)** | Stealth Luma (Windows) — application d'origine |
+| **[swwayps](https://github.com/swwayps)** | slsteam-moon-x64 (moteur 64 bits) |
+| **[AceSLS](https://github.com/AceSLS)** | SLSsteam (moteur d'origine) |
+| **InsaneFamilyPatch** | Méthode Famille Steam (cs.rin.ru, sujet `t=163270`) |
+| **[OpenSteamTool](https://github.com/OpenSteamTool)** | Référence de la méthode de filtrage `GamesPlayed` |
+| **[BlueAmulet](https://github.com/BlueAmulet)** | Fork GreenLuma 2024 Manager |
+| **[ImaniiTy](https://github.com/ImaniiTy)** | GreenLuma Reborn Manager (original) |
+| **Steam006** | GreenLuma (moteur sous-jacent) |
+
+## Licence
+
+Voir le fichier [LICENSE](LICENSE) (MIT) pour l'application. Le moteur `engine/slssteam-x64/` reste sous GNU AGPL-3.0 (voir `engine/slssteam-x64/LICENSE`).
