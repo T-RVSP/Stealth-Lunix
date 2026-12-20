@@ -97,12 +97,6 @@ QWidget#overlay_footer {{
     border-top: 1px solid {c.BORDER};
 }}
 
-QLabel#steam_downgrade_field_label {{
-    color: {c.TEXT_MUTED};
-    font-size: 9pt;
-    font-weight: 600;
-}}
-
 QLabel#popup_text, QLabel#label_close_steam, QLabel#label_searching {{
     color: {c.TEXT};
 }}
@@ -328,9 +322,6 @@ QPushButton#lang_en_btn:checked {{
 
 QPushButton#greenluma_install_download_btn,
 QPushButton#greenluma_install_zip_btn,
-QPushButton#settings_steam_downgrade_btn,
-QPushButton#steam_downgrade_wayback_btn,
-QPushButton#steam_downgrade_cancel_btn,
 QPushButton#settings_cancel_btn {{
     background-color: {c.SURFACE};
     color: {c.TEXT};
@@ -343,17 +334,13 @@ QPushButton#settings_cancel_btn {{
 
 QPushButton#greenluma_install_download_btn:hover,
 QPushButton#greenluma_install_zip_btn:hover,
-QPushButton#settings_steam_downgrade_btn:hover,
-QPushButton#steam_downgrade_wayback_btn:hover,
-QPushButton#steam_downgrade_cancel_btn:hover,
 QPushButton#settings_cancel_btn:hover {{
     border-color: {c.ACCENT};
     color: {c.ACCENT};
     background-color: {c.SURFACE_ELEVATED};
 }}
 
-QPushButton#settings_steam_restore_btn,
-QPushButton#steam_downgrade_launch_btn {{
+QPushButton#settings_steam_restore_btn {{
     background-color: {c.PRIMARY};
     color: {c.BG};
     border: 1px solid {c.PRIMARY};
@@ -363,16 +350,14 @@ QPushButton#steam_downgrade_launch_btn {{
     min-height: 20px;
 }}
 
-QPushButton#settings_steam_restore_btn:hover,
-QPushButton#steam_downgrade_launch_btn:hover {{
+QPushButton#settings_steam_restore_btn:hover {{
     background-color: {c.PRIMARY_HOVER};
     border-color: {c.PRIMARY_HOVER};
     color: {c.BG};
 }}
 
 QPushButton#greenluma_install_download_btn:disabled,
-QPushButton#greenluma_install_zip_btn:disabled,
-QPushButton#steam_downgrade_launch_btn:disabled {{
+QPushButton#greenluma_install_zip_btn:disabled {{
     color: {c.TEXT_DIM};
     border-color: {c.BORDER};
     background-color: {c.SURFACE};
@@ -384,32 +369,6 @@ QLabel#overlay_subtitle {{
     margin-bottom: 2px;
 }}
 
-QFrame#downgrade_preview_box {{
-    background-color: {c.INPUT_BG};
-    border: 1px solid {c.BORDER};
-    border-radius: 8px;
-}}
-
-QLabel#steam_downgrade_url_preview {{
-    color: {c.ACCENT};
-    font-family: "{FONT_MONO}";
-    font-size: 8pt;
-    background: transparent;
-    border: none;
-    padding: 0px;
-}}
-
-QLabel#steam_downgrade_url_preview[empty="true"] {{
-    color: {c.TEXT_DIM};
-    font-family: "{FONT_FAMILY}";
-    font-size: 9pt;
-    font-style: italic;
-}}
-
-QLineEdit#steam_downgrade_url_input {{
-    min-height: 36px;
-}}
-
 QLabel#settings_steam_version_label,
 QLabel#settings_steam_cfg_status {{
     color: {c.TEXT_DIM};
@@ -417,23 +376,15 @@ QLabel#settings_steam_cfg_status {{
     padding: 2px 0 8px 0;
 }}
 
-QLabel#greenluma_install_status,
-QLabel#steam_downgrade_status {{
+QLabel#greenluma_install_status {{
     color: {c.TEXT_MUTED};
     font-size: 9pt;
 }}
 
-QLabel#label_greenluma_install_title,
-QLabel#label_steam_downgrade_title {{
+QLabel#label_greenluma_install_title {{
     color: {c.TEXT};
     font-size: 12pt;
     font-weight: 700;
-}}
-
-QLabel#steam_downgrade_help {{
-    color: {c.TEXT_MUTED};
-    font-size: 9pt;
-    line-height: 1.45;
 }}
 
 QPushButton#popup_btn1, QPushButton#create_profile_btn,

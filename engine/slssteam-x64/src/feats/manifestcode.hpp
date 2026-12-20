@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <future>
+#include <vector>
 
 
 namespace ManifestCode
@@ -17,6 +18,10 @@ namespace ManifestCode
 	CodeRequest requestCode(uint32_t appId, uint32_t depotId, uint64_t gid);
 	void discardRequest(uint64_t jobId);
 	void resetSession();
+	// Sends an authenticated client CM protobuf frame on the captured Steam
+	// WebSocket connection (used to flush buffered stats at game close).
+	bool sendClientFrame(uint32_t eMsg, const std::vector<uint8_t>& header,
+	                     const std::vector<uint8_t>& body);
 	bool hkBBuildAndAsyncSendFrame(void* pConnection,
 	                               EWebSocketOpCode eOpCode,
 	                               uint8_t* pubData,

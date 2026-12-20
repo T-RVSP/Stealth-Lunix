@@ -1,7 +1,5 @@
 #include "familyshare.hpp"
 
-#include "stats_policy.hpp"
-
 #include "../config.hpp"
 #include "../globals.hpp"
 #include "../log.hpp"
@@ -58,11 +56,8 @@ bool FamilyShare::isHiddenFromServer(std::uint32_t appId)
 		return false;
 	}
 
-	if (g_config.isAddedAppId(appId) && !StatsPolicy::hasNativeLicense(appId))
-	{
-		return true;
-	}
-
-	std::lock_guard lock(g_mutex);
-	return g_borrowedApps.contains(appId);
+	// Every launched game is hidden from the server (GamesPlayed and
+	// SharedLibraryStopPlaying), whether it comes from a game profile or from
+	// the account's own library. The client still reports it locally.
+	return true;
 }

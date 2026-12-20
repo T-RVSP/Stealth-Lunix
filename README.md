@@ -12,7 +12,7 @@ Il prépare le fichier Lua du profil actif, gère vos profils (comptes Steam et 
 
 - Première version Linux de **Stealth Luma** : même interface (en-tête, éditeur de jeux/DLC à gauche, profil et liste des jeux actifs à droite, boutons FR/EN, paramètres, zone de notification, réduction au lancement), même thème sombre et même icône.
 - Moteur natif 64 bits **slsteam-moon-x64** (`engine/slssteam-x64/`) injecté par `LD_AUDIT` dans `steamrt64`, à la place des DLL Windows.
-- **Nouvelle méthode Famille Steam** (InsaneFamilyPatch 1.2.1) : les apps ajoutées sans licence native et les jeux partagés familialement empruntés sont retirés du `CMsgClientGamesPlayed` sortant, et seules leurs entrées sont retirées du message entrant `SharedLibraryStopPlaying` (9406). Plus de blocage global des messages entrants ni de réécriture `owner_id = 1` : la déconnexion Steam au bout de 5 minutes est corrigée.
+- **Nouvelle méthode Famille Steam** (InsaneFamilyPatch 1.2.1) : **tout** jeu lancé (profil jeu ou bibliothèque du compte) est retiré du `CMsgClientGamesPlayed` sortant et de `SharedLibraryStopPlaying` (9406) : le client l'affiche comme lancé, le profil Steam reste sans jeu en cours et les membres de la famille peuvent lancer le même jeu en même temps. Les succès/stats sont mis en mémoire pendant la partie puis envoyés au serveur avec le vrai AppID à la fermeture du jeu. Les serveurs online du vrai jeu sont utilisés (AppID réel conservé, `FakeAppIds` ignoré). Le downgrade Steam a été retiré.
 - Profils **Compte Steam** lus dans `config/loginusers.vdf` (non supprimables, jusqu'à 168 entrées fusionnées) et profils **jeux installés** créés automatiquement depuis `appmanifest_*.acf`, avec rechargement des DLC.
 - Mise à jour, restauration et nettoyage : vérification des releases au démarrage, retrait du Lua de session à la fermeture, arrêt et relance normale de Steam si nécessaire.
 - Interface et CLI bilingues **FR / EN**.
@@ -55,7 +55,7 @@ Chaque release fournit plusieurs formats (voir [PACKAGING.md](PACKAGING.md)) :
 | **Flatpak** | `Stealth-Lunix-1.0.0.flatpak` | `flatpak install --user ./Stealth-Lunix-1.0.0.flatpak` puis `flatpak run org.stealthlunix.StealthLunix` |
 | **Archive source** | `Stealth-Lunix-1.0.0.tar.gz` | `./install.sh` |
 
-Le `.deb` utilise `python3`, `python3-requests` et `python3-pyqt6` du système. L'AppImage et le Flatpak embarquent Python, PyQt6 et le moteur (aucune dépendance Python à installer). Un `PKGBUILD` Arch (`packaging/arch/`) et un spec RPM (`packaging/rpm/`) sont fournis dans le dépôt.
+Le `.deb` utilise `python3`, `python3-requests` et `python3-pyqt6` du système. L'AppImage et le Flatpak embarquent Python, PyQt6 et le moteur 64 bits (aucune dépendance Python à installer). Dans les trois paquets, le moteur est copié automatiquement dans `~/.local/share/SLSsteam` au premier lancement : aucune fenêtre ne le demande. Un `PKGBUILD` Arch (`packaging/arch/`) et un spec RPM (`packaging/rpm/`) sont fournis dans le dépôt.
 
 ### Mise à jour
 
@@ -101,14 +101,14 @@ Le client Steam Linux est passé en 64 bits (`steamrt64/steamclient.so`) le 11 n
 
 - lecture des manifestes Lua `<Steam>/config/stplug-in/*.lua` (`addappid(...)`) ;
 - déverrouillage des licences / apps via `CUser::CheckAppOwnership`, app data et paquets ;
-- partage familial : option `DisableFamilyShareLock: yes` (méthode InsaneFamilyPatch 1.2.1, voir [INSANEFAMILY.md](INSANEFAMILY.md)).
+- partage familial : option `DisableFamilyShareLock: yes` (méthode InsaneFamilyPatch 1.2.1, voir [INSANEFAMILY.md](INSANEFAMILY.md)) — masque tout jeu lancé côté serveur, met en cache les succès jusqu'à la fermeture du jeu (envoi avec le vrai AppID) et garde le vrai AppID pour l'online.
 
 Modifications locales par rapport à slsteam-moon-x64 : locators `CUser::CheckAppOwnership` et `CSteamEngine::PostCallback` mis à jour pour le client steamrt64 de décembre 2026 ; hooks `IClientAppManager::RunIPCFrame`, `IClientUserStats::RunIPCFrame` et ping `steamui.so` rendus optionnels (signatures changées).
 
 ### Paramètres
 
 - Chemin Steam
-- **Version Steam** affichée + bouton **Restaurer** (nettoyage de l'injection et retour à une mise à jour officielle)
+- **Version Steam** affichée + bouton **Restaurer** (arrêt de Steam, désinstallation du moteur 64 bits et retrait du Lua ; aucune mise à jour Steam n'est modifiée)
 - Vérification des mises à jour au démarrage
 - Interface **bilingue FR / EN**
 

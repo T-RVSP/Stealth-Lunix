@@ -8,6 +8,7 @@
 #include "manifeststore.hpp"
 #include "manifestdonor.hpp"
 #include "achievements.hpp"
+#include "achievementcache.hpp"
 #include "apps.hpp"
 #include "fakeappid.hpp"
 #include "playerstats.hpp"
@@ -540,6 +541,61 @@ CodeRequest requestCode(uint32_t appId, uint32_t depotId, uint64_t gid)
 	return request;
 }
 
+bool sendClientFrame(uint32_t eMsg, const std::vector<uint8_t>& header,
+                     const std::vector<uint8_t>& body)
+{
+	if (!eMsg || header.empty() || header.size() > kMaxHdrSize ||
+	    body.size() > kMaxBodySize)
+		return false;
+
+	void* connection = nullptr;
+	decltype(Hooks::CWebSocketConnection_BBuildAndAsyncSendFrame.tramp.fn)
+		sendFrame = nullptr;
+	std::vector<uint8_t> frame(sizeof(MsgHdr) + header.size() + body.size());
+	auto* prefix = reinterpret_cast<MsgHdr*>(frame.data());
+	prefix->eMsg = eMsg | kMsgHdrProtoFlag;
+	prefix->headerLength = static_cast<uint32_t>(header.size());
+	std::memcpy(frame.data() + sizeof(MsgHdr), header.data(), header.size());
+	if (!body.empty())
+		std::memcpy(frame.data() + sizeof(MsgHdr) + header.size(), body.data(), body.size());
+
+	{
+		std::lock_guard lock(g_DonorLock);
+		if (g_DonorResetting || !g_DonorConnection ||
+		    !Hooks::CWebSocketConnection_BBuildAndAsyncSendFrame.tramp.fn)
+		{
+			g_pLog->info("AchievementCache: Steam WebSocket send context unavailable\n");
+			return false;
+		}
+		connection = g_DonorConnection;
+		sendFrame = Hooks::CWebSocketConnection_BBuildAndAsyncSendFrame.tramp.fn;
+		++g_DonorActiveSends;
+	}
+
+	++t_DonorSendDepth;
+	const bool accepted = sendFrame(
+		connection, k_eWebSocketOpCode_Binary,
+		frame.data(), static_cast<uint32_t>(frame.size()));
+	--t_DonorSendDepth;
+	{
+		std::lock_guard lock(g_DonorLock);
+		if (g_DonorActiveSends) --g_DonorActiveSends;
+		if (g_DonorActiveSends == 0 && g_DonorDeferredReset)
+		{
+			clearDonorSessionLocked();
+			g_DonorDeferredReset = false;
+			g_DonorResetting = false;
+		}
+	}
+	g_DonorSendCv.notify_all();
+	if (!accepted)
+		g_pLog->warn("AchievementCache: Steam WebSocket rejected frame eMsg=%u\n", eMsg);
+	else
+		g_pLog->debug("AchievementCache: Steam WebSocket accepted frame eMsg=%u (%zu bytes)\n",
+		              eMsg, frame.size());
+	return accepted;
+}
+
 void discardRequest(uint64_t jobId)
 {
 	if (!jobId) return;
@@ -612,12 +668,14 @@ bool hkBBuildAndAsyncSendFrame(void* pConnection,
 					if (!g_DonorResetting)
 						contextGeneration = g_DonorContextGeneration;
 				}
-				if (eMsg == kEMsgServiceMethodCallFromClient &&
+				if ((eMsg == kEMsgServiceMethodCallFromClient ||
+				     eMsg == EMSG_STORE_USER_STATS2) &&
 				    cbHdr && cbHdr <= kMaxHdrSize)
 				{
 					CMsgProtoBufHeader header;
+					const bool serviceCall = eMsg == kEMsgServiceMethodCallFromClient;
 					if (header.ParseFromArray(pHdr, cbHdr) &&
-					    header.has_target_job_name() &&
+					    (!serviceCall || header.has_target_job_name()) &&
 					    header.has_steamid() && header.steamid() &&
 					    header.has_client_sessionid() && header.client_sessionid())
 					{
@@ -646,6 +704,22 @@ bool hkBBuildAndAsyncSendFrame(void* pConnection,
 								    "Donor: authenticated Steam send context captured\n");
 						}
 					}
+				}
+				// Hidden launch: buffer achievement/stat writes in memory and send
+				// them with the real AppId when the game closes.
+				if (eMsg == EMSG_STORE_USER_STATS2 &&
+				    AchievementCache::consumeFrame(pHdr, cbHdr, pBody, cbBody))
+				{
+					packet.free();
+					return true;
+				}
+				// The profile must stay clean server-side: drop rich presence
+				// uploads while games are hidden from GamesPlayed.
+				if (eMsg == EMSG_RICH_PRESENCE_UPLOAD &&
+				    g_config.disableFamilyLock.get())
+				{
+					packet.free();
+					return true;
 				}
 				std::lock_guard<std::mutex> lk(g_TxLock);
 				g_PatchTx = false;

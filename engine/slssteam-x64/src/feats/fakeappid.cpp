@@ -16,6 +16,15 @@ std::unordered_map<uint64_t, AppId_t> FakeAppIds::fakeAppIdMapPings = std::unord
 
 AppId_t FakeAppIds::getFakeAppId(const AppId_t appId)
 {
+	// Stealth Luma 1.7.4 behaviour: keep the real AppId for online play so the
+	// game reaches its own servers instead of Spacewar/another AppId. The launch
+	// stays invisible to Steam through the GamesPlayed filter instead.
+	if (g_config.disableFamilyLock.get())
+	{
+		g_pLog->infoOnce("FakeAppIds: disabled by DisableFamilyShareLock, real AppId kept for online servers\n");
+		return 0;
+	}
+
 	auto fakeAppIds = g_config.fakeAppIds.get();
 
 	if (fakeAppIds.contains(appId))

@@ -1,8 +1,6 @@
 #include "apps.hpp"
 #include "stats_policy.hpp"
 
-#include "stats_policy.hpp"
-
 #include "../sdk/CAppOwnershipInfo.hpp"
 #include "../sdk/CNetPacket.hpp"
 #include "../sdk/CProtoBufMsgBase.hpp"
@@ -15,6 +13,7 @@
 #include "../config.hpp"
 #include "../globals.hpp"
 
+#include "achievementcache.hpp"
 #include "appinfo_provision.hpp"
 #include "appinfostate.hpp"
 #include "clouddecision.hpp"
@@ -490,10 +489,19 @@ void Apps::sendGamesPlayed(CNetPacket* pkt)
 
 	if (g_config.disableFamilyLock.get())
 	{
-		// InsaneFamilyPatch method: never report managed/family-shared apps the
-		// account does not own, so the server creates no sharing lease. Rewriting
-		// owner_id or dropping incoming StopPlaying leaves the client and server
-		// ledgers disagreeing, which ends the session after the 5 minute timer.
+		// InsaneFamilyPatch method, extended to every launched game: the server
+		// gets an empty GamesPlayed list (no sharing lease, profile shows
+		// nothing) while the client keeps its local "in game" state. Family
+		// members can therefore launch the same game concurrently.
+		std::vector<std::uint32_t> runningAppIds;
+		for (int i = 0; i < msg.games_played_size(); ++i)
+		{
+			const std::uint64_t gameId = msg.games_played(i).game_id();
+			if (gameId && (gameId >> 24) == 0)
+			{
+				runningAppIds.push_back(static_cast<std::uint32_t>(gameId));
+			}
+		}
 		for (int i = msg.games_played_size() - 1; i >= 0; --i)
 		{
 			const std::uint64_t gameId = msg.games_played(i).game_id();
@@ -502,13 +510,11 @@ void Apps::sendGamesPlayed(CNetPacket* pkt)
 				continue;
 			}
 			const std::uint32_t appId = static_cast<std::uint32_t>(gameId);
-			if (!FamilyShare::isHiddenFromServer(appId))
-			{
-				continue;
-			}
 			g_pLog->info("FamilyShare: hiding appid %u from GamesPlayed\n", appId);
 			msg.mutable_games_played()->DeleteSubrange(i, 1);
 		}
+		// Games that just closed: flush buffered stats with the real AppId.
+		AchievementCache::observeRunningApps(runningAppIds);
 	}
 
 	auto titles = g_config.gameTitles.get();

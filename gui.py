@@ -1578,7 +1578,7 @@ def run_gui() -> int:
             if not steam or not core.is_valid_steam_path(steam):
                 self.show_popup(xtr("invalid_steam_path"))
                 return
-            if not core.engine_installed(steam):
+            if not core.ensure_engine_installed(steam):
                 self.engine_install_status.setText("")
                 self.engine_install_btn.setEnabled(True)
                 self._show_overlay(self.engine_install_window)
@@ -1699,6 +1699,9 @@ def run_gui() -> int:
     QLocalServer.removeServer(server_name)
     local_server.listen(server_name)
     apply_theme(app)
+    startup_cfg = core.Config.load()
+    if startup_cfg.steam_path:
+        core.ensure_engine_installed(startup_cfg.steam_path)
     window = MainWindow()
 
     def _on_activate_request():

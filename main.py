@@ -143,7 +143,7 @@ def cmd_launch(args) -> int:
     if not cfg.steam_path:
         print("Steam introuvable", file=sys.stderr)
         return 1
-    if not core.engine_installed(cfg.steam_path):
+    if not core.ensure_engine_installed(cfg.steam_path):
         print("Moteur non installe. Lancez: main.py install-engine", file=sys.stderr)
         return 1
     cfg.last_profile = profile.name

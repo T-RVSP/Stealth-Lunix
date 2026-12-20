@@ -132,24 +132,16 @@ _STRINGS = {
         "entries_added": "{0} entrée(s) ajoutée(s) au profil.",
         "entries_skipped": "\n\n{0} entrée(s) ignorée(s) (profil plein, max {1}).",
         "confirm_steam_restore": (
-            "Steam va être fermé. Les fichiers mode furtif seront retirés "
-            "(InsaneFamily.dll, xinput1_4.dll, AppList, AppListManager.exe), steam.cfg sera supprimé "
-            "et la dernière version officielle sera téléchargée.\n\n"
-            "Attendez que la fenêtre de mise à jour Steam se ferme toute seule avant de relancer Steam.\n\n"
+            "Steam va être fermé. Le moteur Stealth Lunix (moteur 64 bits et Lua) "
+            "sera retiré. Aucune mise à jour Steam n'est modifiée.\n\n"
             "Continuer ?"
         ),
         "steam_restore_failed": "Restauration Steam échouée.\n\n{0}",
         "steam_restore_ok": (
-            "Restauration lancée.\n\n"
-            "• Fichiers mode furtif retirés (InsaneFamily.dll, xinput1_4.dll, AppList, AppListManager.exe).\n"
-            "• steam.cfg a été supprimé.\n"
-            "• Attendez que la fenêtre de mise à jour Steam se ferme toute seule.\n"
-            "• Relancez ensuite Steam normalement."
-        ),
-        "steam_downgrade_required": (
-            "Steam n'est pas sur la version cible.\n\n"
-            "La mise à jour est en cours (steam.cfg + version {0}).\n"
-            "Attendez la fin de la mise à jour Steam avant de lancer."
+            "Moteur retiré.\n\n"
+            "• Moteur 64 bits désinstallé.\n"
+            "• Profils Lua retirés.\n"
+            "• Relancez Steam normalement."
         ),
         "no_steam_account": "Aucun compte Steam sélectionné.",
         "profile_too_many_entries": (
@@ -300,24 +292,16 @@ _STRINGS = {
         "entries_added": "{0} entry/entries added to profile.",
         "entries_skipped": "\n\n{0} entry/entries skipped (profile full, max {1}).",
         "confirm_steam_restore": (
-            "Steam will be closed. Stealth mode files will be removed "
-            "(InsaneFamily.dll, xinput1_4.dll, AppList, AppListManager.exe), steam.cfg will be removed "
-            "and the latest official version will be downloaded.\n\n"
-            "Wait for the Steam update window to close on its own before relaunching Steam.\n\n"
+            "Steam will be closed. The Stealth Lunix engine (64-bit engine and Lua) "
+            "will be removed. No Steam update is modified.\n\n"
             "Continue?"
         ),
         "steam_restore_failed": "Steam restore failed.\n\n{0}",
         "steam_restore_ok": (
-            "Restore started.\n\n"
-            "• Stealth mode files removed (InsaneFamily.dll, xinput1_4.dll, AppList, AppListManager.exe).\n"
-            "• steam.cfg has been removed.\n"
-            "• Wait for the Steam update window to close on its own.\n"
-            "• Then launch Steam normally."
-        ),
-        "steam_downgrade_required": (
-            "Steam is not on the target version.\n\n"
-            "Update in progress (steam.cfg + version {0}).\n"
-            "Wait for the Steam update to finish before launching."
+            "Engine removed.\n\n"
+            "• 64-bit engine uninstalled.\n"
+            "• Lua profiles removed.\n"
+            "• Launch Steam normally."
         ),
         "no_steam_account": "No Steam account selected.",
         "profile_too_many_entries": (

@@ -449,30 +449,6 @@ def stop_steam(steam_path: str = "", timeout: float = 25.0, force: bool = False)
     return not is_steam_running(steam_path)
 
 
-LEGACY_CLIENT_SENTINEL = ".steam-disable-steamrt64-client"
-
-
-def ensure_legacy_client(steam_path: str) -> None:
-    """SteamFlipper hooks the 32-bit ubuntu12_32 client only.
-
-    Steam 3 (steamrt64, default since Nov 2026) loads a 64-bit steamclient.so and
-    ignores the ubuntu12_32 proxy. The legacy client is still shipped; steam.sh
-    selects it while this sentinel exists (and with STEAM_FORCE_CLIENT).
-    """
-    if not steam_path:
-        return
-    sentinel = os.path.join(steam_path, LEGACY_CLIENT_SENTINEL)
-    try:
-        with open(sentinel, "w", encoding="utf-8"):
-            pass
-    except OSError as err:
-        log("Marqueur client 32 bits non ecrit: %s" % err)
-
-
-def legacy_client_enabled(steam_path: str) -> bool:
-    return bool(steam_path) and os.path.exists(os.path.join(steam_path, LEGACY_CLIENT_SENTINEL))
-
-
 def running_client_kind() -> str:
     """Return '32', '64' or '' by inspecting running steam process cmdlines."""
     kinds: set[str] = set()
@@ -499,16 +475,10 @@ def launch_steam(steam_path: str) -> subprocess.Popen:
     if not os.path.isfile(ENGINE_WRAPPER):
         raise RuntimeError("Moteur 64 bits non installe: %s" % ENGINE_WRAPPER)
     # The engine is injected by LD_AUDIT through its wrapper, with the
-    # 64-bit steamrt64 client forced (the legacy 32-bit client is broken).
+    # 64-bit steamrt64 client forced.
     env = os.environ.copy()
     env["STEAM_FORCE_CLIENT"] = "steamrt64"
     env.pop("LD_PRELOAD", None)
-    # Remove a leftover sentinel that would select the legacy 32-bit client.
-    sentinel = os.path.join(steam_path, LEGACY_CLIENT_SENTINEL)
-    try:
-        os.remove(sentinel)
-    except OSError:
-        pass
     process = subprocess.Popen(
         _host_argv([ENGINE_WRAPPER]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True, env=env if not IN_FLATPAK else None,
@@ -668,6 +638,25 @@ def engine_installed(steam_path: str) -> bool:
             and os.path.isfile(ENGINE_WRAPPER) and os.access(ENGINE_WRAPPER, os.X_OK))
 
 
+def ensure_engine_installed(steam_path: str) -> bool:
+    """Install the bundled 64-bit engine into ~/.local/share/SLSsteam if missing.
+
+    The .deb, AppImage and Flatpak ship the prebuilt module; copying it on
+    first use removes the old "Install engine" prompt.
+    """
+    if engine_installed(steam_path):
+        return True
+    if not _is_elf64(os.path.join(ENGINE_DIR, "bin", "SLSsteam.so")):
+        return False
+    try:
+        if install_engine(steam_path or "", no_build=True) != 0:
+            return False
+    except (OSError, RuntimeError) as err:
+        log("auto-install moteur: %s" % err)
+        return False
+    return engine_installed(steam_path)
+
+
 def _steam_has_audit() -> bool:
     if not os.path.isdir("/proc"):
         return False
@@ -698,7 +687,8 @@ def engine_log_loaded() -> bool:
 def engine_status(steam_path: str) -> dict:
     return {
         "source_dir": ENGINE_DIR,
-        "source_present": os.path.isfile(os.path.join(ENGINE_DIR, "Makefile")),
+        "source_present": (os.path.isfile(os.path.join(ENGINE_DIR, "Makefile"))
+                           or _is_elf64(os.path.join(ENGINE_DIR, "bin", "SLSsteam.so"))),
         "module": ENGINE_MODULE,
         "module_present": os.path.isfile(ENGINE_MODULE),
         "module_elf64": _is_elf64(ENGINE_MODULE) if os.path.isfile(ENGINE_MODULE) else False,
@@ -824,11 +814,6 @@ def restore_steam(steam_path: str, on_output: Optional[Callable[[str], None]] = 
     code = uninstall_engine(steam_path, on_output=on_output)
     remove_lua(steam_path)
     cleanup_session(steam_path)
-    if steam_path:
-        try:
-            os.remove(os.path.join(steam_path, LEGACY_CLIENT_SENTINEL))
-        except OSError:
-            pass
     return code
 
 

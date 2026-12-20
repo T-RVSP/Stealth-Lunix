@@ -23,6 +23,7 @@
 #include "sdk/IClientUtils.hpp"
 
 #include "feats/achievements.hpp"
+#include "feats/achievementcache.hpp"
 #include "feats/stats_policy.hpp"
 #include "feats/appinfostate.hpp"
 #include "feats/appticket.hpp"
@@ -414,6 +415,11 @@ static CSteamId hkClientUser_GetSteamId(const CSteamId& steamId);
 
 static uint32_t hkProtoBufMsgBase_Send(CProtoBufMsgBase* pMsg)
 {
+	// Hidden launch: hold achievement/stat writes in memory until game close.
+	if (AchievementCache::consumeClassic(pMsg))
+	{
+		return 1;
+	}
 	DepotKey::sendMsg(pMsg);
 
 	const uint32_t ret = Hooks::CProtoBufMsgBase_Send.tramp.fn(pMsg);

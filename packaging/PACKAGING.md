@@ -44,7 +44,7 @@ Prérequis de construction :
 - `flatpak` avec le runtime **et** le sdk `org.gnome.Platform//51` installés (utilisé comme bac à sable de construction) pour le Flatpak ;
 - `desktop-file-validate` pour vérifier l'entrée `.desktop`.
 
-Le script fait un bundle PyInstaller (`stealth-lunix/` + `_internal/`) qui embarque `engine/slssteam-x64/bin` et `res`. Dans les paquets, `install-engine` utilise directement le binaire précompilé (pas de compilation).
+Le script fait un bundle PyInstaller (`stealth-lunix/` + `_internal/`) qui embarque `engine/slssteam-x64/bin` et `res`. Dans les paquets, le binaire précompilé est embarqué et copié automatiquement dans `~/.local/share/SLSsteam` au premier lancement (icône, menu, CLI `launch`) ; aucune demande d'installation n'apparaît. `install-engine` utilise aussi ce binaire (pas de compilation).
 
 ## Flatpak : Steam sur l'hôte
 
