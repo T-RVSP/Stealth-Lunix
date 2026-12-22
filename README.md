@@ -4,16 +4,23 @@ Gestionnaire graphique pour **Stealth Lunix**, version Linux de **Stealth Luma**
 déverrouilleur Steam en **mode furtif** (partage familial et DLC).  
 Il prépare le fichier Lua du profil actif, gère vos profils (comptes Steam et jeux) et lance Steam avec le moteur 64 bits injecté.
 
-**Développé par [ShyninG](https://github.com/T-RVSP)** — Version **1.0.0**
+**Développé par [ShyninG](https://github.com/T-RVSP)** — Version **1.0.2**
 
 ---
+
+## Nouveautés 1.0.2
+
+- **Purge du cache Steam non appliquée sous Linux** : Stealth Luma 1.7.8 supprime `appcache/packageinfo.vdf` et `appcache/appinfo.vdf` avant le lancement. Sous Linux, le moteur 64 bits a besoin de `appcache/appinfo.vdf` avant le démarrage de Steam (sinon avertissement `AppInfoProvision: no Steam appinfo cache found` et plantage Steam dans `CPICSJobRequestProductInfoUpdate`). Ces deux fichiers ne sont donc pas supprimés.
+- **Spacewar `-onlinefix` par jeu (option)** (correctif Stealth Luma 1.7.8) : clic droit sur un jeu dans la liste (profil jeu ou profils liés d'un profil compte Steam) pour activer ou désactiver l'option. Elle ajoute `-onlinefix -realappid` ou retire les deux options dans `LaunchOptions` de l'AppID dans `Steam/userdata/<compte>/config/localconfig.vdf`. Un jeu activé porte un badge vert (pastille verte + nom en vert gras). Par défaut, rien n'est activé. Sous Linux, le moteur lit `-onlinefix` dans les options de lancement et envoie le statut `GamesPlayed` sous Spacewar (AppID 480) : Steam affiche « Spacewar » dans le profil. Avec `-realappid`, le jeu garde son vrai AppID sur son canal Steam (certains DRM Steam refusent de démarrer sinon, erreur `V:0000065432`). Sans `-realappid`, le jeu tourne entièrement sous Spacewar 480. Un seul jeu `-onlinefix` à la fois. Relancer Steam (bouton Lancer) pour appliquer un changement.
+- **Limite de 1000 entrées par profil** (correctif Stealth Luma 1.7.7) au lieu de 168 ; les profils jeux liés sont toujours reliés automatiquement au profil Steam et le Lua est écrit même quand la liste est vide.
+- **Lancement CLI** : le profil Steam fusionne bien ses profils jeux liés comme dans l'interface.
 
 ## Nouveautés 1.0.0
 
 - Première version Linux de **Stealth Luma** : même interface (en-tête, éditeur de jeux/DLC à gauche, profil et liste des jeux actifs à droite, boutons FR/EN, paramètres, zone de notification, réduction au lancement), même thème sombre et même icône.
 - Moteur natif 64 bits **slsteam-moon-x64** (`engine/slssteam-x64/`) injecté par `LD_AUDIT` dans `steamrt64`, à la place des DLL Windows.
 - **Nouvelle méthode Famille Steam** (InsaneFamilyPatch 1.2.1) : **tout** jeu lancé (profil jeu ou bibliothèque du compte) est retiré du `CMsgClientGamesPlayed` sortant et de `SharedLibraryStopPlaying` (9406) : le client l'affiche comme lancé, le profil Steam reste sans jeu en cours et les membres de la famille peuvent lancer le même jeu en même temps. Les succès/stats sont mis en mémoire pendant la partie puis envoyés au serveur avec le vrai AppID à la fermeture du jeu. Les serveurs online du vrai jeu sont utilisés (AppID réel conservé, `FakeAppIds` ignoré). Le downgrade Steam a été retiré.
-- Profils **Compte Steam** lus dans `config/loginusers.vdf` (non supprimables, jusqu'à 168 entrées fusionnées) et profils **jeux installés** créés automatiquement depuis `appmanifest_*.acf`, avec rechargement des DLC.
+- Profils **Compte Steam** lus dans `config/loginusers.vdf` (non supprimables, jusqu'à 1000 entrées fusionnées) et profils **jeux installés** créés automatiquement depuis `appmanifest_*.acf`, avec rechargement des DLC.
 - Mise à jour, restauration et nettoyage : vérification des releases au démarrage, retrait du Lua de session à la fermeture, arrêt et relance normale de Steam si nécessaire.
 - Interface et CLI bilingues **FR / EN**.
 
@@ -21,9 +28,9 @@ Il prépare le fichier Lua du profil actif, gère vos profils (comptes Steam et 
 
 ## Installation
 
-**[Télécharger Stealth Lunix 1.0.0](https://github.com/T-RVSP/Stealth-Lunix/releases/latest)**
+**[Télécharger Stealth Lunix 1.0.2](https://github.com/T-RVSP/Stealth-Lunix/releases/latest)**
 
-1. Téléchargez `Stealth-Lunix-1.0.0.tar.gz` depuis la page [Releases](https://github.com/T-RVSP/Stealth-Lunix/releases) et extrayez-le.
+1. Téléchargez `Stealth-Lunix-1.0.2.tar.gz` depuis la page [Releases](https://github.com/T-RVSP/Stealth-Lunix/releases) et extrayez-le.
 2. Dans le dossier extrait, lancez `./install.sh` (dépendances Python + moteur 64 bits + lanceur `~/.local/bin/stealth-lunix`).
 3. Lancez **Stealth Lunix** depuis le menu applications ou avec `stealth-lunix`.
 
@@ -50,10 +57,10 @@ Chaque release fournit plusieurs formats (voir [PACKAGING.md](PACKAGING.md)) :
 
 | Paquet | Fichier | Installation |
 |--------|---------|--------------|
-| **.deb** (Debian / Ubuntu) | `Stealth-Lunix-1.0.0-amd64.deb` | `sudo apt install ./Stealth-Lunix-1.0.0-amd64.deb` |
-| **AppImage** | `Stealth-Lunix-1.0.0-x86_64.AppImage` | `chmod +x` puis lancer |
-| **Flatpak** | `Stealth-Lunix-1.0.0.flatpak` | `flatpak install --user ./Stealth-Lunix-1.0.0.flatpak` puis `flatpak run org.stealthlunix.StealthLunix` |
-| **Archive source** | `Stealth-Lunix-1.0.0.tar.gz` | `./install.sh` |
+| **.deb** (Debian / Ubuntu) | `Stealth-Lunix-1.0.2-amd64.deb` | `sudo apt install ./Stealth-Lunix-1.0.2-amd64.deb` |
+| **AppImage** | `Stealth-Lunix-1.0.2-x86_64.AppImage` | `chmod +x` puis lancer |
+| **Flatpak** | `Stealth-Lunix-1.0.2.flatpak` | `flatpak install --user ./Stealth-Lunix-1.0.2.flatpak` puis `flatpak run org.stealthlunix.StealthLunix` |
+| **Archive source** | `Stealth-Lunix-1.0.2.tar.gz` | `./install.sh` |
 
 Le `.deb` utilise `python3`, `python3-requests` et `python3-pyqt6` du système. L'AppImage et le Flatpak embarquent Python, PyQt6 et le moteur 64 bits (aucune dépendance Python à installer). Dans les trois paquets, le moteur est copié automatiquement dans `~/.local/share/SLSsteam` au premier lancement : aucune fenêtre ne le demande. Un `PKGBUILD` Arch (`packaging/arch/`) et un spec RPM (`packaging/rpm/`) sont fournis dans le dépôt.
 
@@ -80,7 +87,7 @@ Retire le lanceur, l'entrée `.desktop`, le wrapper et le moteur (`~/.local/shar
 | **Compte Steam** | Profil lié à un compte de `loginusers.vdf` (mode Famille). Non supprimable. Regroupe les profils jeux liés. |
 | **Profil jeu** | Créé via **+ Profil** ou automatiquement pour chaque jeu installé ; charge les DLC. |
 
-- Limite de **168 entrées** par profil (AppList / Lua)
+- Limite de **1000 entrées** par profil (AppList / Lua)
 - **Recharger les DLC** : importe la configuration (jeu + DLC) du profil correspondant au jeu sélectionné ; sur un profil Steam, réintègre les profils exclus
 - **Ajouter** / **Retirer** : gère les jeux et DLC du profil actif
 
@@ -89,9 +96,10 @@ Retire le lanceur, l'entrée `.desktop`, le wrapper et le moteur (`~/.local/shar
 Au clic sur **Lancer** :
 
 1. Fermeture de Steam si nécessaire
-2. Écriture du Lua du profil actif dans `<Steam>/config/stplug-in/` (`steamlunix.lua` + un fichier par AppID)
-3. Relance de Steam via le wrapper `~/.local/share/SLSsteam/steam-x64.sh` (`LD_AUDIT=.../SLSsteam.so STEAM_FORCE_CLIENT=steamrt64 steam.sh`)
-4. Réduction de l'application dans la zone de notification
+2. Synchronisation des options `-onlinefix -realappid` dans `userdata/<compte>/config/localconfig.vdf` (jeux marqués uniquement)
+3. Écriture du Lua du profil actif dans `<Steam>/config/stplug-in/` (`steamlunix.lua` + un fichier par AppID)
+4. Relance de Steam via le wrapper `~/.local/share/SLSsteam/steam-x64.sh` (`LD_AUDIT=.../SLSsteam.so STEAM_FORCE_CLIENT=steamrt64 steam.sh`)
+5. Réduction de l'application dans la zone de notification
 
 À la **fermeture** de Stealth Lunix, le Lua de session est retiré ; si Steam avait été lancé en mode furtif, il est arrêté puis relancé normalement, sans injection.
 
@@ -104,6 +112,10 @@ Le client Steam Linux est passé en 64 bits (`steamrt64/steamclient.so`) le 11 n
 - partage familial : option `DisableFamilyShareLock: yes` (méthode InsaneFamilyPatch 1.2.1, voir [INSANEFAMILY.md](INSANEFAMILY.md)) — masque tout jeu lancé côté serveur, met en cache les succès jusqu'à la fermeture du jeu (envoi avec le vrai AppID) et garde le vrai AppID pour l'online.
 
 Modifications locales par rapport à slsteam-moon-x64 : locators `CUser::CheckAppOwnership` et `CSteamEngine::PostCallback` mis à jour pour le client steamrt64 de décembre 2026 ; hooks `IClientAppManager::RunIPCFrame`, `IClientUserStats::RunIPCFrame` et ping `steamui.so` rendus optionnels (signatures changées).
+
+### Spacewar `-onlinefix`
+
+Dans la liste des jeux d'un profil jeu ou des profils jeux liés d'un profil compte Steam, un clic droit sur un jeu propose **Activer Spacewar -onlinefix** ou **Désactiver Spacewar -onlinefix**. L'action écrit `-onlinefix -realappid` dans `LaunchOptions` de l'AppID dans `Steam/userdata/<compte>/config/localconfig.vdf`, ou retire les deux options. Un jeu activé est repéré par une pastille verte et un nom en vert gras. La synchronisation est refaite au lancement, juste après la fermeture de Steam. Au démarrage du jeu, le moteur 64 bits lit `-onlinefix` et envoie le statut `GamesPlayed` sous Spacewar (AppID 480) : le profil Steam affiche « Spacewar ». `-realappid` garde le vrai AppID sur le canal Steam du jeu pour ne pas casser les DRM Steam (`Application load error V:0000065432`).
 
 ### Paramètres
 

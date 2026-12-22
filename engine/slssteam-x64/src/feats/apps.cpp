@@ -510,6 +510,18 @@ void Apps::sendGamesPlayed(CNetPacket* pkt)
 				continue;
 			}
 			const std::uint32_t appId = static_cast<std::uint32_t>(gameId);
+			if (appId == 480)
+			{
+				// `-onlinefix` games run as Spacewar 480; keep it in GamesPlayed
+				// so the profile shows Spacewar and P2P/lobby play works.
+				continue;
+			}
+			if (FakeAppIds::isOnlineFixApp(appId))
+			{
+				msg.mutable_games_played(i)->set_game_id(480);
+				g_pLog->info("OnlineFix: reporting appid %u as Spacewar 480 in GamesPlayed\n", appId);
+				continue;
+			}
 			g_pLog->info("FamilyShare: hiding appid %u from GamesPlayed\n", appId);
 			msg.mutable_games_played()->DeleteSubrange(i, 1);
 		}

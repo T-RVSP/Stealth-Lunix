@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Stealth Lunix"
-CURRENT_VERSION = "1.0.0"
+CURRENT_VERSION = "1.0.2"
 LUA_FILENAME = "steamlunix.lua"
 ENGINE_REPO = "https://github.com/IPedrax/SteamFlipper"
 STORE_API = "https://store.steampowered.com/api/appdetails"
@@ -41,7 +41,7 @@ def _host_argv(argv: list[str]) -> list[str]:
     if IN_FLATPAK and shutil.which("flatpak-spawn"):
         return ["flatpak-spawn", "--host"] + argv
     return argv
-APPLIST_MAX_ENTRIES = 168
+APPLIST_MAX_ENTRIES = 1000
 
 # Non-game Steam apps (runtimes, compatibility tools, redistributables).
 STEAM_SKIP_APPIDS = {
@@ -280,6 +280,7 @@ class Config:
         self.language = "fr"
         self.check_update = True
         self.manager_msg = False
+        self.onlinefix_appids: list[str] = []
 
     @staticmethod
     def load() -> "Config":
@@ -293,6 +294,10 @@ class Config:
                 cfg.language = data.get("language", "fr")
                 cfg.check_update = bool(data.get("check_update", True))
                 cfg.manager_msg = bool(data.get("manager_msg", False))
+                cfg.onlinefix_appids = [
+                    str(appid).strip() for appid in data.get("onlinefix_appids", [])
+                    if str(appid).strip()
+                ]
             except (OSError, json.JSONDecodeError) as err:
                 log("Config illisible: %s" % err)
         if not is_valid_steam_path(cfg.steam_path):
@@ -309,7 +314,8 @@ class Config:
             json.dump(
                 {"steam_path": self.steam_path, "last_profile": self.last_profile,
                  "language": self.language, "check_update": self.check_update,
-                 "manager_msg": self.manager_msg},
+                 "manager_msg": self.manager_msg,
+                 "onlinefix_appids": list(self.onlinefix_appids)},
                 handle, indent=2,
             )
         os.replace(tmp, CONFIG_PATH)
@@ -621,6 +627,294 @@ def lua_status(steam_dir: str) -> dict:
 
 
 # --------------------------------------------------------------------------
+# Steam app cache purge and Spacewar -onlinefix launch options (Luma 1.7.8)
+# --------------------------------------------------------------------------
+
+STEAM_ACCOUNT_ID_OFFSET = 76561197960265728
+ONLINEFIX_OPTION = "-onlinefix"
+# -realappid replies with the real AppID when the game asks for it: without it,
+# some games launched as Spacewar 480 stop at startup with error 86.
+ONLINEFIX_REALAPPID_OPTION = "-realappid"
+ONLINEFIX_LAUNCH_OPTIONS = (ONLINEFIX_OPTION, ONLINEFIX_REALAPPID_OPTION)
+VDF_APPS_PATH = ("UserLocalConfigStore", "Software", "Valve", "Steam", "apps")
+
+
+def get_onlinefix_appids() -> list[str]:
+    raw = Config.load().onlinefix_appids or []
+    return [str(appid).strip() for appid in raw if str(appid).strip()]
+
+
+def is_onlinefix_enabled(appid: str) -> bool:
+    return str(appid).strip() in get_onlinefix_appids()
+
+
+def set_onlinefix_enabled(appid: str, enabled: bool) -> bool:
+    appid = str(appid).strip()
+    if not appid.isdigit():
+        return False
+    cfg = Config.load()
+    values = [str(value).strip() for value in cfg.onlinefix_appids if str(value).strip()]
+    if enabled and appid not in values:
+        values.append(appid)
+    elif not enabled and appid in values:
+        values.remove(appid)
+    cfg.onlinefix_appids = values
+    cfg.save()
+    return enabled
+
+
+def get_steam_account_id(steam_dir: str, steam_id: str = "") -> str:
+    """Local Steam account (SteamID3) from the SteamID64 or loginusers.vdf."""
+    steam_id = str(steam_id or "").strip()
+    if steam_id.isdigit():
+        account_id = int(steam_id) - STEAM_ACCOUNT_ID_OFFSET
+        if 0 < account_id <= 0xFFFFFFFF:
+            return str(account_id)
+    for account in get_steam_saved_accounts(steam_dir):
+        if not account.get("most_recent"):
+            continue
+        raw = str(account.get("steam_id", "")).strip()
+        if raw.isdigit():
+            account_id = int(raw) - STEAM_ACCOUNT_ID_OFFSET
+            if 0 < account_id <= 0xFFFFFFFF:
+                return str(account_id)
+    userdata = os.path.join(steam_dir, "userdata")
+    if os.path.isdir(userdata):
+        candidates = sorted(
+            name for name in os.listdir(userdata)
+            if name.isdigit() and os.path.isdir(os.path.join(userdata, name))
+        )
+        if candidates:
+            return candidates[-1]
+    return ""
+
+
+def get_steam_localconfig_path(steam_dir: str, account_id: str = "") -> str:
+    account_id = str(account_id or "").strip() or get_steam_account_id(steam_dir)
+    if not account_id:
+        return ""
+    return os.path.join(steam_dir, "userdata", account_id, "config", "localconfig.vdf")
+
+
+def _vdf_quote(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _vdf_tokens(text: str):
+    tokens = []
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            chars = []
+            while j < n:
+                ch = text[j]
+                if ch == "\\" and j + 1 < n:
+                    chars.append(text[j + 1])
+                    j += 2
+                    continue
+                if ch == '"':
+                    break
+                chars.append(ch)
+                j += 1
+            if j >= n:
+                return None
+            tokens.append(("str", "".join(chars), i, j + 1))
+            i = j + 1
+        elif c in "{}":
+            tokens.append((c, c, i, i + 1))
+            i += 1
+        elif c == "/" and i + 1 < n and text[i + 1] == "/":
+            end = text.find("\n", i)
+            i = n if end < 0 else end + 1
+        else:
+            i += 1
+    return tokens
+
+
+def _vdf_block_end(tokens, open_index: int) -> int:
+    depth = 0
+    for index in range(open_index, len(tokens)):
+        kind = tokens[index][0]
+        if kind == "{":
+            depth += 1
+        elif kind == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+    return -1
+
+
+def _vdf_entries(tokens, start: int, end: int):
+    entries = []
+    index = start
+    while index < end:
+        kind, key, _, _ = tokens[index]
+        if kind != "str" or index + 1 >= end:
+            return None
+        next_kind = tokens[index + 1][0]
+        if next_kind == "{":
+            close = _vdf_block_end(tokens, index + 1)
+            if close < 0 or close >= end:
+                return None
+            entries.append({"key": key, "block": (index + 1, close)})
+            index = close + 1
+        elif next_kind == "str":
+            entries.append({"key": key, "value_tok": index + 1})
+            index += 2
+        else:
+            return None
+    return entries
+
+
+def _vdf_find_block(tokens, path):
+    if tokens is None:
+        return None
+    open_index, close_index = -1, len(tokens)
+    for position, name in enumerate(path):
+        start = 0 if position == 0 else open_index + 1
+        entries = _vdf_entries(tokens, start, close_index)
+        if entries is None:
+            return None
+        match = next(
+            (entry for entry in entries if entry["key"] == name and "block" in entry),
+            None,
+        )
+        if match is None:
+            return None
+        open_index, close_index = match["block"]
+    return open_index, close_index
+
+
+def _vdf_line_indent(text: str, pos: int) -> str:
+    line_start = text.rfind("\n", 0, pos) + 1
+    prefix = text[line_start:pos]
+    return prefix if not prefix.strip() else ""
+
+
+def _set_launch_option_in_text(text: str, appid: str, option: str, enabled: bool):
+    """Add or remove `option` in the AppID LaunchOptions (localconfig.vdf text)."""
+    tokens = _vdf_tokens(text)
+    if tokens is None:
+        return text, False
+    apps = _vdf_find_block(tokens, VDF_APPS_PATH)
+    if apps is None:
+        return text, False
+    entries = _vdf_entries(tokens, apps[0] + 1, apps[1])
+    if entries is None:
+        return text, False
+    app_entry = next(
+        (entry for entry in entries if entry["key"] == str(appid) and "block" in entry),
+        None,
+    )
+    if app_entry is None:
+        if not enabled:
+            return text, False
+        close_pos = tokens[apps[1]][2]
+        close_indent = _vdf_line_indent(text, close_pos)
+        insert_at = close_pos - len(close_indent)
+        block = (
+            close_indent + "\t" + _vdf_quote(str(appid)) + "\n"
+            + close_indent + "\t{\n"
+            + close_indent + "\t\t\"LaunchOptions\"\t\t" + _vdf_quote(option) + "\n"
+            + close_indent + "\t}\n"
+        )
+        return text[:insert_at] + block + text[insert_at:], True
+    open_tok, close_tok = app_entry["block"]
+    children = _vdf_entries(tokens, open_tok + 1, close_tok)
+    if children is None:
+        return text, False
+    launch_entry = next(
+        (entry for entry in children if entry["key"] == "LaunchOptions" and "value_tok" in entry),
+        None,
+    )
+    if launch_entry is not None:
+        value_index = launch_entry["value_tok"]
+        current = tokens[value_index][1]
+        parts = current.split()
+        if enabled:
+            if option in parts:
+                return text, False
+            new_value = " ".join(parts + [option])
+        else:
+            if option not in parts:
+                return text, False
+            new_value = " ".join(part for part in parts if part != option)
+        replacement = _vdf_quote(new_value)
+        start = tokens[value_index][2]
+        end = tokens[value_index][3]
+        return text[:start] + replacement + text[end:], True
+    if not enabled:
+        return text, False
+    brace_pos = tokens[open_tok][2]
+    next_line = text.find("\n", brace_pos)
+    if next_line < 0:
+        return text, False
+    line_start = next_line + 1
+    indent_end = line_start
+    while indent_end < len(text) and text[indent_end] in "\t ":
+        indent_end += 1
+    child_indent = text[line_start:indent_end]
+    if not child_indent:
+        child_indent = _vdf_line_indent(text, brace_pos) + "\t"
+    line = child_indent + '"LaunchOptions"\t\t' + _vdf_quote(option) + "\n"
+    return text[:line_start] + line + text[line_start:], True
+
+
+def sync_onlinefix_launch_options(steam_dir: str, account_id: str = "") -> bool:
+    """Write -onlinefix -realappid to enabled AppIDs and remove them from others."""
+    path = get_steam_localconfig_path(steam_dir, account_id)
+    if not path or not os.path.isfile(path):
+        log("localconfig.vdf introuvable: %s" % path)
+        return False
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore", newline="") as handle:
+            text = handle.read()
+    except OSError as err:
+        log("Lecture localconfig.vdf impossible: %s" % err)
+        return False
+    enabled = set(get_onlinefix_appids())
+    tokens = _vdf_tokens(text)
+    apps = _vdf_find_block(tokens, VDF_APPS_PATH) if tokens else None
+    if apps is None:
+        log("Bloc apps introuvable dans %s" % path)
+        return False
+    app_ids = set(enabled)
+    entries = _vdf_entries(tokens, apps[0] + 1, apps[1]) or []
+    for entry in entries:
+        if "block" not in entry or not entry["key"].isdigit():
+            continue
+        open_tok, close_tok = entry["block"]
+        children = _vdf_entries(tokens, open_tok + 1, close_tok) or []
+        for child in children:
+            if child["key"] != "LaunchOptions" or "value_tok" not in child:
+                continue
+            parts = tokens[child["value_tok"]][1].split()
+            if any(option in parts for option in ONLINEFIX_LAUNCH_OPTIONS):
+                app_ids.add(entry["key"])
+    new_text = text
+    for appid in sorted(app_ids):
+        for option in ONLINEFIX_LAUNCH_OPTIONS:
+            new_text, _changed = _set_launch_option_in_text(
+                new_text, appid, option, appid in enabled)
+    if new_text == text:
+        log("Options -onlinefix deja a jour (%d active(s))" % len(enabled))
+        return True
+    try:
+        tmp_path = path + ".steamlunix.tmp"
+        with open(tmp_path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(new_text)
+        os.replace(tmp_path, path)
+    except OSError as err:
+        log("Ecriture localconfig.vdf impossible (Steam ouvert ?): %s" % err)
+        return False
+    log("Options -onlinefix appliquees dans localconfig.vdf (%d active(s))" % len(enabled))
+    return True
+
+
+# --------------------------------------------------------------------------
 # Engine (SteamFlipper + InsaneFamilyPatch family-share port)
 # --------------------------------------------------------------------------
 
@@ -817,10 +1111,12 @@ def restore_steam(steam_path: str, on_output: Optional[Callable[[str], None]] = 
     return code
 
 
-def stealth_launch(steam_path: str, profile: Profile) -> None:
-    """Stop Steam, deploy the profile Lua, launch Steam and mark the session."""
+def stealth_launch(steam_path: str, profile: Profile,
+                   games: Optional[list[Game]] = None) -> None:
+    """Stop Steam, apply options, deploy Lua, launch Steam."""
     stop_steam(steam_path)
-    write_lua(profile.games, steam_path, profile.name)
+    sync_onlinefix_launch_options(steam_path)
+    write_lua(games if games is not None else profile.games, steam_path, profile.name)
     mark_session(steam_path)
     launch_steam(steam_path)
 
@@ -1260,6 +1556,17 @@ def get_installed_base_games(steam_path: str) -> list[Game]:
     return games
 
 
+def _resolve_dlc_name(dlc_id: str, cache: dict, installed: dict) -> str:
+    dlc_id = str(dlc_id)
+    if dlc_id in installed and installed[dlc_id].get("name"):
+        return installed[dlc_id]["name"]
+    cached = cache.get(dlc_id) or {}
+    if cached.get("name"):
+        return cached["name"]
+    metadata = fetch_app_metadata(dlc_id, cache)
+    return metadata.get("name") or "DLC %s" % dlc_id
+
+
 def build_game_configuration(steam_path: str, app_id: str, game_name: str) -> list[Game]:
     """Game + DLC configuration for an installed title (one metadata call)."""
     cache = _load_app_cache()
@@ -1272,15 +1579,41 @@ def build_game_configuration(steam_path: str, app_id: str, game_name: str) -> li
         dlc_id = str(dlc_id)
         if dlc_id in seen:
             continue
-        dlc_name = (cache.get(dlc_id) or {}).get("name") or "DLC %s" % dlc_id
-        if dlc_id in installed and installed[dlc_id].get("name"):
-            dlc_name = installed[dlc_id]["name"]
+        dlc_name = _resolve_dlc_name(dlc_id, cache, installed)
         result.append(Game(dlc_id, dlc_name, "DLC"))
         seen.add(dlc_id)
         if len(result) >= APPLIST_MAX_ENTRIES:
             break
     _save_app_cache(cache)
     return result
+
+
+def refresh_profile_dlc_names(manager: ProfileManager) -> int:
+    """Fill DLC names left as `DLC <appid>` or empty in existing profiles."""
+    cache = _load_app_cache()
+    changed = 0
+    for profile in manager.profiles.values():
+        dirty = False
+        for game in profile.games:
+            if game.type != "DLC":
+                continue
+            name = (game.name or "").strip()
+            if name and name != "DLC %s" % game.id:
+                continue
+            cached = cache.get(game.id) or {}
+            if not cached.get("name"):
+                fetch_app_metadata(game.id, cache)
+                cached = cache.get(game.id) or {}
+            resolved = cached.get("name") or ""
+            if resolved and resolved != game.name:
+                game.name = resolved
+                dirty = True
+                changed += 1
+        if dirty:
+            profile.export()
+    if changed:
+        _save_app_cache(cache)
+    return changed
 
 
 def apply_game_configuration(profile: Profile, configuration: list[Game]) -> tuple[int, int]:

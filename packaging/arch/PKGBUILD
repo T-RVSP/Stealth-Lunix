@@ -1,6 +1,6 @@
 # Maintainer: ShyninG <https://github.com/T-RVSP>
 pkgname=stealth-lunix
-pkgver=1.0.0
+pkgver=1.0.2
 pkgrel=1
 pkgdesc="Steam Family Sharing and DLC unlocker for Linux (Stealth Luma port)"
 arch=('x86_64')

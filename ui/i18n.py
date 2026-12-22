@@ -120,7 +120,7 @@ _STRINGS = {
         "all_games_have_profile": "Tous les jeux installés ont déjà un profil.",
         "steam_profile_family_only": (
             "Le profil Steam regroupe les profils jeux pour lancer plusieurs titres "
-            "et DLC en une fois (max 168).\n"
+            "et DLC en une fois (max 1000).\n"
             "Utilisez Recharger les DLC pour réintégrer les jeux retirés, "
             "ou + Profil pour un jeu non détecté."
         ),
@@ -166,6 +166,11 @@ _STRINGS = {
             "Puis relancez Stealth Luma."
         ),
         "dlc_suffix": " [DLC]",
+        "onlinefix_enable": "Activer Spacewar -onlinefix",
+        "onlinefix_disable": "Désactiver Spacewar -onlinefix",
+        "onlinefix_badge_tooltip": (
+            "Spacewar -onlinefix activé (-onlinefix -realappid) — clic droit pour désactiver"
+        ),
     },
     "en": {
         "developed_by": "Developed by ShyninG",
@@ -280,7 +285,7 @@ _STRINGS = {
         "all_games_have_profile": "All installed games already have a profile.",
         "steam_profile_family_only": (
             "The Steam profile groups game profiles to launch multiple titles "
-            "and DLC at once (max 168).\n"
+            "and DLC at once (max 1000).\n"
             "Use Reload DLC to re-include removed games, "
             "or + Profile for an undetected game."
         ),
@@ -326,6 +331,11 @@ _STRINGS = {
             "Then restart Stealth Luma."
         ),
         "dlc_suffix": " [DLC]",
+        "onlinefix_enable": "Enable Spacewar -onlinefix",
+        "onlinefix_disable": "Disable Spacewar -onlinefix",
+        "onlinefix_badge_tooltip": (
+            "Spacewar -onlinefix enabled (-onlinefix -realappid) — right-click to disable"
+        ),
     },
 }
 

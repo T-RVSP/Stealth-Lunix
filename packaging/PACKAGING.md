@@ -1,28 +1,28 @@
 # Paquets Linux — Stealth Lunix
 
-Formats construits pour la release 1.0.0 :
+Formats construits pour la release 1.0.2 :
 
 | Format | Fichier | Contenu / dépendances |
 |--------|---------|------------------------|
-| Debian / Ubuntu | `Stealth-Lunix-1.0.0-amd64.deb` | sources Python + moteur précompilé ; dépend de `python3`, `python3-requests`, `python3-pyqt6` (ou `python3-pyqt5`) |
-| AppImage | `Stealth-Lunix-1.0.0-x86_64.AppImage` | bundle PyInstaller autonome (Python, PyQt6, moteur) |
-| Flatpak | `Stealth-Lunix-1.0.0.flatpak` | bundle construit sur `org.gnome.Platform//51` ; embarque le même bundle autonome |
-| Archive | `Stealth-Lunix-1.0.0.tar.gz` | sources + binaires du moteur, installateur `install.sh` |
+| Debian / Ubuntu | `Stealth-Lunix-1.0.2-amd64.deb` | sources Python + moteur précompilé ; dépend de `python3`, `python3-requests`, `python3-pyqt6` (ou `python3-pyqt5`) |
+| AppImage | `Stealth-Lunix-1.0.2-x86_64.AppImage` | bundle PyInstaller autonome (Python, PyQt6, moteur) |
+| Flatpak | `Stealth-Lunix-1.0.2.flatpak` | bundle construit sur `org.gnome.Platform//51` ; embarque le même bundle autonome |
+| Archive | `Stealth-Lunix-1.0.2.tar.gz` | sources + binaires du moteur, installateur `install.sh` |
 | Arch (non construit) | `packaging/arch/PKGBUILD` | `makepkg -si` |
 
 ## Installation
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./Stealth-Lunix-1.0.0-amd64.deb
+sudo apt install ./Stealth-Lunix-1.0.2-amd64.deb
 stealth-lunix
 
 # AppImage
-chmod +x Stealth-Lunix-1.0.0-x86_64.AppImage
-./Stealth-Lunix-1.0.0-x86_64.AppImage
+chmod +x Stealth-Lunix-1.0.2-x86_64.AppImage
+./Stealth-Lunix-1.0.2-x86_64.AppImage
 
 # Flatpak (runtime org.gnome.Platform//51 requis)
-flatpak install --user ./Stealth-Lunix-1.0.0.flatpak
+flatpak install --user ./Stealth-Lunix-1.0.2.flatpak
 flatpak run org.stealthlunix.StealthLunix
 ```
 
@@ -57,6 +57,6 @@ Le bac à sable Flatpak a son propre espace de PID. Quand `/.flatpak-info` exist
 
 ## Vérifications effectuées
 
-- `.deb` : `dpkg-deb -I` et `-c` OK, `desktop-file-validate` OK, extraction puis `main.py --version` = `1.0.0` et `install-engine --no-build` copie `SLSsteam.so` / `library-inject.so` / `steam-x64.sh`.
-- AppImage : `--appimage-extract-and-run --version` = `1.0.0`, `status` OK, `install-engine` OK (binaire précompilé), démarrage GUI hors écran sans erreur.
-- Flatpak : `flatpak install --user --bundle` OK, `flatpak run ... --version` = `1.0.0`, `status` OK. Installation du moteur et lancement de Steam depuis le Flatpak non testés.
+- `.deb` : `dpkg-deb -I` et `-c` OK, `desktop-file-validate` OK, extraction puis `main.py --version` = `1.0.2` et `install-engine --no-build` copie `SLSsteam.so` / `library-inject.so` / `steam-x64.sh`.
+- AppImage : `--appimage-extract-and-run --version` = `1.0.2`, `status` OK, `install-engine` OK (binaire précompilé), démarrage GUI hors écran sans erreur.
+- Flatpak : `flatpak install --user --bundle` OK, `flatpak run ... --version` = `1.0.2`, `status` OK. Installation du moteur et lancement de Steam depuis le Flatpak non testés.

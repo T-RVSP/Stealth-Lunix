@@ -148,8 +148,10 @@ def cmd_launch(args) -> int:
         return 1
     cfg.last_profile = profile.name
     cfg.save()
-    core.stealth_launch(cfg.steam_path, profile)
-    print("Steam lance avec le profil '%s' (%d entrees)." % (profile.name, len(profile.games)))
+    core.ensure_steam_profile_links(manager, cfg.steam_path)
+    games = core.get_launch_games_for_profile(profile, manager)
+    core.stealth_launch(cfg.steam_path, profile, games)
+    print("Steam lance avec le profil '%s' (%d entrees)." % (profile.name, len(games)))
     if args.wait:
         try:
             while core.is_steam_running(cfg.steam_path):

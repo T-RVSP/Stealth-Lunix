@@ -149,10 +149,10 @@ def run_gui() -> int:
         return 1
 
     from PyQt6.QtCore import Qt, QAbstractTableModel, QModelIndex, QSize, QEvent, QTimer, QThread, pyqtSignal
-    from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QPainter, QPalette, QShortcut
+    from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QKeySequence, QPainter, QPalette, QPixmap, QShortcut
     from PyQt6.QtWidgets import (
         QAbstractItemView, QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout,
-        QHeaderView, QLabel, QLineEdit, QListWidget, QMainWindow, QMenu, QPushButton,
+        QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QPushButton,
         QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QStyleOptionViewItem,
         QSystemTrayIcon, QTableView, QToolButton, QVBoxLayout, QWidget,
     )
@@ -671,6 +671,7 @@ def run_gui() -> int:
             self.games_list.setObjectName("games_list")
             self.games_list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
             self.games_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.games_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             right_layout.addWidget(self.games_list, 1)
 
             self.load_installed_btn = QPushButton("")
@@ -878,6 +879,7 @@ def run_gui() -> int:
             self.cancel_profile_btn.clicked.connect(lambda: self._hide_overlay(self.profile_create_window))
             self.delete_profile.clicked.connect(self._confirm_delete_profile)
             self.remove_game.clicked.connect(self._remove_selected)
+            self.games_list.customContextMenuRequested.connect(self._show_games_list_menu)
             self.add_to_profile.clicked.connect(self._add_editor_to_profile)
             self.settings_btn.clicked.connect(self._toggle_settings)
             self.settings_cancel_btn.clicked.connect(self._cancel_settings)
@@ -1251,7 +1253,14 @@ def run_gui() -> int:
                     child = self.manager.profiles.get(linked_name)
                     if not child:
                         continue
-                    self.games_list.addItem("%s (%d)" % (linked_name, len(child.games)))
+                    main_game = core.get_profile_main_game(child, self.cfg.steam_path)
+                    appid = main_game.id if main_game else str(child.source_app_id or "")
+                    entry = QListWidgetItem("%s (%d)" % (linked_name, len(child.games)))
+                    if appid:
+                        entry.setData(Qt.ItemDataRole.UserRole, str(appid))
+                        entry.setData(Qt.ItemDataRole.UserRole + 1, "Game")
+                    self._apply_onlinefix_marker(entry)
+                    self.games_list.addItem(entry)
                 if self.games_list.count() > 0:
                     self.games_list.setCurrentRow(0)
                 if count > core.APPLIST_MAX_ENTRIES:
@@ -1266,7 +1275,11 @@ def run_gui() -> int:
                 label = game.name
                 if game.type == "DLC":
                     label += i18n.tr("dlc_suffix")
-                self.games_list.addItem(label)
+                entry = QListWidgetItem(label)
+                entry.setData(Qt.ItemDataRole.UserRole, str(game.id))
+                entry.setData(Qt.ItemDataRole.UserRole + 1, game.type)
+                self._apply_onlinefix_marker(entry)
+                self.games_list.addItem(entry)
             count = len(profile.games)
             if count > core.APPLIST_MAX_ENTRIES:
                 suffix = i18n.tr("active_games_over_limit", core.APPLIST_MAX_ENTRIES)
@@ -1283,6 +1296,57 @@ def run_gui() -> int:
                     if label == main_game.name and i18n.tr("dlc_suffix") not in item.text():
                         self.games_list.setCurrentRow(index)
                         break
+
+        def _onlinefix_badge_icon(self):
+            if not hasattr(self, "_onlinefix_icon_cache"):
+                pixmap = QPixmap(14, 14)
+                pixmap.fill(Qt.GlobalColor.transparent)
+                painter = QPainter(pixmap)
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+                painter.setPen(QColor("#0c1017"))
+                painter.setBrush(QColor(Colors.ACCENT))
+                painter.drawEllipse(1, 1, 12, 12)
+                painter.end()
+                self._onlinefix_icon_cache = QIcon(pixmap)
+            return self._onlinefix_icon_cache
+
+        def _apply_onlinefix_marker(self, entry):
+            appid = entry.data(Qt.ItemDataRole.UserRole)
+            is_game = entry.data(Qt.ItemDataRole.UserRole + 1) == "Game"
+            font = entry.font()
+            if is_game and appid and core.is_onlinefix_enabled(appid):
+                entry.setIcon(self._onlinefix_badge_icon())
+                entry.setData(Qt.ItemDataRole.ForegroundRole, QColor(Colors.ACCENT))
+                font.setBold(True)
+                entry.setFont(font)
+                entry.setToolTip(i18n.tr("onlinefix_badge_tooltip"))
+                return
+            entry.setIcon(QIcon())
+            entry.setData(Qt.ItemDataRole.ForegroundRole, None)
+            font.setBold(False)
+            entry.setFont(font)
+            entry.setToolTip("")
+
+        def _show_games_list_menu(self, pos):
+            entry = self.games_list.itemAt(pos)
+            if entry is None:
+                return
+            appid = entry.data(Qt.ItemDataRole.UserRole)
+            if not appid or entry.data(Qt.ItemDataRole.UserRole + 1) != "Game":
+                return
+            enabled = core.is_onlinefix_enabled(appid)
+            menu = QMenu(self.games_list)
+            action = menu.addAction(
+                i18n.tr("onlinefix_disable" if enabled else "onlinefix_enable"))
+            global_pos = self.games_list.viewport().mapToGlobal(pos)
+            if menu.exec(global_pos) != action:
+                return
+            core.set_onlinefix_enabled(appid, not enabled)
+            self._apply_onlinefix_marker(entry)
+            cfg = core.Config.load()
+            if cfg.steam_path and core.is_valid_steam_path(cfg.steam_path):
+                if not core.sync_onlinefix_launch_options(cfg.steam_path):
+                    logging.warning("Option -onlinefix non appliquee maintenant dans localconfig.vdf")
 
         def _sync_lua(self, profile):
             cfg = core.Config.load()
@@ -1606,6 +1670,7 @@ def run_gui() -> int:
                     self.show_popup(xtr("cannot_close_steam"))
                     return
             try:
+                core.sync_onlinefix_launch_options(steam)
                 core.write_lua(games, steam, profile.name)
                 core.mark_session(steam)
                 core.launch_steam(steam)

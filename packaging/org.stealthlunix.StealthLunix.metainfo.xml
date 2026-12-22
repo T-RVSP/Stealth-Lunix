@@ -27,6 +27,11 @@
     <name>ShyninG</name>
   </developer>
   <releases>
+    <release version="1.0.2" date="2026-12-22">
+      <description>
+        <p>Stealth Luma 1.7.8 fixes: built-in Steam appcache purge before launch, per-game Spacewar -onlinefix context menu option with green badge written to localconfig.vdf, and 1000-entry profile limit.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-20">
       <description>
         <p>First Linux release: Qt interface, 64-bit engine and InsaneFamilyPatch family sharing method.</p>
