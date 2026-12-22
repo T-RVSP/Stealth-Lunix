@@ -178,7 +178,7 @@ build_flatpak() {
     echo "[flatpak] staging build dir..."
     local fp="${BUILD}/flatpak/build"
     rm -rf "${fp}" "${BUILD}/flatpak/repo"
-    flatpak build-init "${fp}" "${APP_ID}" "${FP_SDK}" "${FP_RUNTIME}//${FP_BRANCH}" >/dev/null
+    flatpak build-init "${fp}" "${APP_ID}" "${FP_SDK}//${FP_BRANCH}" "${FP_RUNTIME}//${FP_BRANCH}" >/dev/null
     install -d "${fp}/files/lib" "${fp}/files/bin" "${fp}/files/share/applications" \
         "${fp}/files/share/metainfo" "${fp}/files/share/doc/stealth-lunix"
     cp -a "${BUILD}/pyinstaller/dist/stealth-lunix" "${fp}/files/lib/stealth-lunix"
