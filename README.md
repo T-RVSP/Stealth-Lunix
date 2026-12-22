@@ -10,9 +10,8 @@ Il prépare le fichier Lua du profil actif, gère vos profils (comptes Steam et 
 
 ## Nouveautés 1.0.2
 
-- **Purge du cache Steam non appliquée sous Linux** : Stealth Luma 1.7.8 supprime `appcache/packageinfo.vdf` et `appcache/appinfo.vdf` avant le lancement. Sous Linux, le moteur 64 bits a besoin de `appcache/appinfo.vdf` avant le démarrage de Steam (sinon avertissement `AppInfoProvision: no Steam appinfo cache found` et plantage Steam dans `CPICSJobRequestProductInfoUpdate`). Ces deux fichiers ne sont donc pas supprimés.
 - **Spacewar `-onlinefix` par jeu (option)** (correctif Stealth Luma 1.7.8) : clic droit sur un jeu dans la liste (profil jeu ou profils liés d'un profil compte Steam) pour activer ou désactiver l'option. Elle ajoute `-onlinefix -realappid` ou retire les deux options dans `LaunchOptions` de l'AppID dans `Steam/userdata/<compte>/config/localconfig.vdf`. Un jeu activé porte un badge vert (pastille verte + nom en vert gras). Par défaut, rien n'est activé. Sous Linux, le moteur lit `-onlinefix` dans les options de lancement et envoie le statut `GamesPlayed` sous Spacewar (AppID 480) : Steam affiche « Spacewar » dans le profil. Avec `-realappid`, le jeu garde son vrai AppID sur son canal Steam (certains DRM Steam refusent de démarrer sinon, erreur `V:0000065432`). Sans `-realappid`, le jeu tourne entièrement sous Spacewar 480. Un seul jeu `-onlinefix` à la fois. Relancer Steam (bouton Lancer) pour appliquer un changement.
-- **Limite de 1000 entrées par profil** (correctif Stealth Luma 1.7.7) au lieu de 168 ; les profils jeux liés sont toujours reliés automatiquement au profil Steam et le Lua est écrit même quand la liste est vide.
+- **Limite de 1000 entrées par profil** au lieu de 168 ; les profils jeux liés sont toujours reliés automatiquement au profil Steam et le Lua est écrit même quand la liste est vide.
 - **Lancement CLI** : le profil Steam fusionne bien ses profils jeux liés comme dans l'interface.
 
 ## Nouveautés 1.0.0
